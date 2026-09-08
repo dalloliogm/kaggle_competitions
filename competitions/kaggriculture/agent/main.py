@@ -71,17 +71,20 @@ PARAMS = {
     "min_crop_value": 25.0,     # $/tile/day below which a tile stays empty
     "wheat_crop_bias": 0.8,     # wheat is feed first; its sale price flatters it
     "max_crop_plan": 40,
+    "labour_efficiency": 0.70,  # share of unit-turns that are not walking
     "seeds_per_turn": 6,
     "struct_slots_ahead": 12,
     # --- animals -----------------------------------------------------------
-    "max_geese": 8,
-    "cows": 2,
-    "sheep": 2,
+    "max_geese": 0,           # caps; the mix within them is chosen from prices
+    "cows": 12,
+    "sheep": 6,
+    "animal_min_value": 0.0,
     "last_animal_day": 18,      # after this, a new animal cannot pay for itself
     "cash_reserve": 260,        # keep this much on hand for wheat/hires
     "max_pending_animals": 3,   # unplaced livestock is dead capital
     "buy_per_turn": 3,
     # --- wheat -------------------------------------------------------------
+    "feed_gain": 1.0,          # value of a feed = one banked CARE unit
     "wheat_days_buffer": 2.0,
     "wheat_tiles_per_animal": 1.3,
     "last_wheat_day": 24,   # target shed wheat = animals * buffer
@@ -97,7 +100,10 @@ PARAMS = {
     # --- land --------------------------------------------------------------
     "land_reserve": 900,        # cash kept back after buying a quadrant
     "last_land_day": 20,
+    "max_quadrants": 3,
+    "land_when_empties": 8,
     # --- market ------------------------------------------------------------
+    "fertilize_gain": 0.0,     # share of the extra yield we credit to FERTILIZE
     "fert_min_price": 4,        # below this, collecting fertilizer is a waste
     "drop_load": 6,             # carried items that trigger a shed run
     "min_sell_slots": 4,        # market-order slots always kept for selling
@@ -180,6 +186,29 @@ def sell_revenue(item, qty, inventory, offset=0):
             inv += n
         left -= n
     return total
+
+
+def animal_value(name, day, market_inv, pipeline, fert_price, wheat_price, last_day=29):
+    """Net dollars a newly placed animal is expected to add before the season ends.
+
+    Counts the product it will produce (priced at the margin, after what the herd
+    we already own will dump), the fertilizer it drops every day whether fed or
+    not, and the wheat it eats.
+    """
+    d = ANIMALS[name]
+    first = day + d["first_yield_day"] + 1
+    prod_days = last_day - first + 1
+    if prod_days <= 0:
+        return -1e9
+    # Daily feeding + CARE banks one extra unit per day, paid at each tick.
+    units = int(prod_days * (1.0 + d["interval"]) / d["interval"])
+    units = min(units, prod_days * d["max_held"])
+    revenue = sell_revenue(d["product"], units, market_inv, pipeline)
+    alive_days = max(0, last_day - day)
+    return (revenue
+            + alive_days * fert_price * 0.55      # fertilizer price decays as we sell
+            - alive_days * wheat_price * 0.5      # we only feed when it pays
+            - d["cost"])
 
 
 LAND_PRICES = [1000, 2000, 4000]
@@ -313,7 +342,14 @@ def _plan(obs):
         pipeline[t["crop"]] += CROP_PROFILE[t["crop"]][1]
     crop_plan = []
     days_left = 29 - day
-    for pos in crop_tiles[:PARAMS["max_crop_plan"]]:
+    # Planting past what the hands can water just manufactures weeds: a tile
+    # missed two days running is gone. Budget tiles against the labour we can
+    # actually field, not against the land we happen to own.
+    labour = (1 + PARAMS["max_hands"]) * PARAMS["actions_per_unit"] * PARAMS["labour_efficiency"]
+    crop_capacity = int((labour - (n_animals + pending_animals) * PARAMS["work_per_animal"])
+                        / PARAMS["work_per_plant"])
+    room = max(0, min(PARAMS["max_crop_plan"], crop_capacity - len(plants)))
+    for pos in crop_tiles[:room]:
         best_c, best_v = None, 0.0
         for c in CROPS:
             age, yld, occ = CROP_PROFILE[c]
@@ -357,11 +393,17 @@ def _plan(obs):
         a = ANIMALS[name]
         pp = prod_price[name]
         if not t["fed_today"] and wheat_available > 0:
-            v = 120 + pp
             if t.get("consecutive_unfed", 0) >= 1:
-                v += SURVIVAL          # one more missed day and the animal is gone
-            add(pos, ["FEED"], v, "feed")
-            wheat_available -= 1
+                # One more missed day and the animal is gone for good.
+                v = SURVIVAL + pp
+            else:
+                # An unfed animal still produces its base unit; feeding only buys
+                # the CARE bonus (one extra unit at the next yield tick). For a
+                # goose that barely covers the wheat, for a cow it is a bargain.
+                v = pp * PARAMS["feed_gain"] - wheat_price
+            if v > 0:
+                add(pos, ["FEED"], v, "feed")
+                wheat_available -= 1
         if t["fed_today"] and not t["cared_today"]:
             # CARE banks one extra unit of product, paid on the next yield tick.
             if t.get("yield_units", 0) + t.get("pending_care_bonus", 0) < a["max_held"]:
@@ -398,6 +440,22 @@ def _plan(obs):
                 v += SURVIVAL + (yu + remaining * 0.6) * cp
             if v > 0:
                 add(pos, ["WATER"], v, "water")
+        # Fertilizer doubles the watering bonus for three days. On melon that
+        # brings the tile to its cap two days early; on carrot and wheat it
+        # raises the cap outright. Only units already carrying fertilizer (from
+        # collecting it that morning) can do it, so no extra shed trip.
+        if (t.get("fertilized_until_day", -1) < day and yu < cd["max_yield"]
+                and fert_price < cp * PARAMS["fertilize_gain"]):
+            if cd["ongoing"]:
+                window_days = min(3, max(0, cd["max_yield_day"] + 4 - age))
+            else:
+                ws = (cd["max_yield_day"] + 1) // 2
+                window_days = min(3, max(0, cd["max_yield_day"] - max(age, ws) + 1))
+            if window_days > 0 and age + window_days <= days_left + 1:
+                extra = min(window_days, cd["max_yield"] - yu)
+                v = extra * cp * PARAMS["fertilize_gain"] - fert_price
+                if v > 0:
+                    add(pos, ["FERTILIZE"], v, "fertilize")
         if yu > 0 and age >= cd["first_yield_day"]:
             ripe = cd["ongoing"] or age >= HARVEST_AGE.get(crop, cd["max_yield_day"])
             decaying = (not cd["ongoing"]) and age > cd["max_yield_day"]
@@ -420,19 +478,32 @@ def _plan(obs):
     incoming = pending_animals + len(carried_animals) + PARAMS["build_lookahead"]
     build_budget = max(0, min(incoming - len(empty_struct), len(struct_slots),
                               PARAMS["builds_per_turn"]))
+    # What to build is decided by the livestock actually waiting to be placed:
+    # building for the target mix instead deadlocks whenever the shed holds a
+    # goose and every free structure is a pasture (or vice versa).
+    waiting = {"COOP": 0, "PASTURE": 0}
+    for a in ANIMALS:
+        waiting[ANIMALS[a]["structure"]] += shed.get(a, 0)
+    for _idx, a in carried_animals.items():
+        waiting[ANIMALS[a]["structure"]] += 1
+    short = {k: waiting[k] - len(free_structs[k]) for k in waiting}
     need_pasture = (PARAMS["cows"] - n_cows) + (PARAMS["sheep"] - n_sheep)
-    have_pasture = len(free_structs["PASTURE"])
     build_val = PARAMS["build_value"] if day <= PARAMS["last_animal_day"] else 0.0
-    if pending_animals + len(carried_animals) > len(empty_struct):
+    if max(short.values()) > 0:
         build_val = max(build_val, 450.0)
     for i in range(build_budget):
         pos = struct_slots[i]
         if build_val <= 0:
             break
-        if need_pasture > have_pasture + i:
-            add(pos, ["BUILD_PASTURE"], build_val, "build")
+        if short["COOP"] > 0:
+            kind, short["COOP"] = "BUILD_COOP", short["COOP"] - 1
+        elif short["PASTURE"] > 0:
+            kind, short["PASTURE"] = "BUILD_PASTURE", short["PASTURE"] - 1
+        elif need_pasture > len(free_structs["PASTURE"]) + i:
+            kind = "BUILD_PASTURE"
         else:
-            add(pos, ["BUILD_COOP"], build_val, "build")
+            kind = "BUILD_COOP"
+        add(pos, [kind], build_val, "build")
 
     # Planting: the plan is ordered best-tile-first; only plant what we hold.
     left = dict(seeds)
@@ -454,6 +525,8 @@ def _plan(obs):
     for ui, (idx, pos, inv) in enumerate(units):
         for ji, job in enumerate(jobs):
             if job["kind"] == "feed" and inv.get("WHEAT", 0) <= 0:
+                continue
+            if job["kind"] == "fertilize" and inv.get("FERTILIZER", 0) <= 0:
                 continue
             if job["kind"] and job["kind"].startswith("place:"):
                 if carried_animals.get(idx) != job["kind"].split(":")[1]:
@@ -613,38 +686,48 @@ def _plan(obs):
 
         # Land: a quadrant is 25 tiles and a stocked tile clears its cost in days.
         n_extra = len(me.get("unlocked_quadrants", ["NW"])) - 1
-        if n_extra < 3 and day <= PARAMS["last_land_day"] and len(empties) <= 8:
+        if (n_extra < PARAMS["max_quadrants"] - 1 and day <= PARAMS["last_land_day"]
+                and len(empties) <= PARAMS["land_when_empties"]):
             cost = LAND_PRICES[n_extra]
             if budget - cost >= PARAMS["land_reserve"]:
                 orders.append(["BUY_LAND"])
                 budget -= cost
 
-        # Livestock. Only buy what we can actually place: unplaced animals sit
-        # in the shed earning nothing and eating shed capacity.
+        # Livestock, valued the same way as crops: what the animal will earn in
+        # product and fertilizer before the season ends, minus its feed and its
+        # price, with the product priced at the margin after the herd we already
+        # own has sold. That keeps the mix responsive to which shops the town
+        # happened to unlock instead of betting on a fixed cow/sheep ratio.
         if day <= PARAMS["last_animal_day"] and pending_animals < PARAMS["max_pending_animals"]:
-            # Buy against structures that already exist (plus the ones being
-            # built right now); livestock waiting in the shed earns nothing.
             open_struct = len(empty_struct) + build_budget - pending_animals - len(carried_animals)
             slots = min(open_struct, PARAMS["max_pending_animals"] - pending_animals)
             reserve = PARAMS["cash_reserve"] + n_animals * min(wheat_price, 40) * 1.5
-            for a in ("SHEEP", "COW"):
-                if slots <= 0 or day < 1:
+            herd_pipeline = {}
+            for _x, _y, t in animals:
+                d = ANIMALS[t["animal"]]
+                left = max(0, 29 - day)
+                herd_pipeline[d["product"]] = herd_pipeline.get(d["product"], 0) + int(
+                    left * (1.0 + d["interval"]) / d["interval"])
+            caps = {"GOOSE": PARAMS["max_geese"], "COW": PARAMS["cows"], "SHEEP": PARAMS["sheep"]}
+            have = {"GOOSE": n_geese, "COW": n_cows, "SHEEP": n_sheep}
+            while slots > 0 and shed_count < 96:
+                best, best_v = None, PARAMS["animal_min_value"]
+                for a, d in ANIMALS.items():
+                    if have[a] + shed.get(a, 0) >= caps[a] or budget - d["cost"] < reserve:
+                        continue
+                    v = animal_value(a, day, inv.get(d["product"], MARKET_I0),
+                                     herd_pipeline.get(d["product"], 0), fert_price, wheat_price)
+                    if v > best_v:
+                        best, best_v = a, v
+                if best is None:
                     break
-                have = (n_sheep if a == "SHEEP" else n_cows) + shed.get(a, 0)
-                if have >= PARAMS["sheep" if a == "SHEEP" else "cows"]:
-                    continue
-                cost = ANIMALS[a]["cost"]
-                if budget - cost >= reserve:
-                    orders.append(["BUY_ANIMAL", a, 1])
-                    budget -= cost
-                    slots -= 1
-            geese_room = PARAMS["max_geese"] - n_geese - shed.get("GOOSE", 0)
-            if geese_room > 0 and slots > 0 and shed_count < 96:
-                afford = int(max(0, budget - reserve) // ANIMALS["GOOSE"]["cost"])
-                qty = max(0, min(geese_room, slots, afford, PARAMS["buy_per_turn"]))
-                if qty > 0:
-                    orders.append(["BUY_ANIMAL", "GOOSE", qty])
-                    budget -= qty * ANIMALS["GOOSE"]["cost"]
+                orders.append(["BUY_ANIMAL", best, 1])
+                budget -= ANIMALS[best]["cost"]
+                have[best] += 1
+                d = ANIMALS[best]
+                herd_pipeline[d["product"]] = herd_pipeline.get(d["product"], 0) + int(
+                    max(0, 29 - day) * (1.0 + d["interval"]) / d["interval"])
+                slots -= 1
 
     # Merge: keep room for the most valuable sells, then spend what is left on
     # the buy/hire queue (which is already in priority order).
