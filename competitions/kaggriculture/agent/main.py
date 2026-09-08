@@ -76,17 +76,16 @@ PARAMS = {
     "struct_slots_ahead": 12,
     # --- animals -----------------------------------------------------------
     "max_geese": 0,           # caps; the mix within them is chosen from prices
-    "cows": 12,
-    "sheep": 6,
+    "cows": 8,
+    "sheep": 4,
     "animal_min_value": 0.0,
+    "opponent_weight": 0.0,    # rival output to price in; measured no better at 0.5-1.0
     "last_animal_day": 18,      # after this, a new animal cannot pay for itself
     "cash_reserve": 260,        # keep this much on hand for wheat/hires
     "max_pending_animals": 3,   # unplaced livestock is dead capital
-    "buy_per_turn": 3,
     # --- wheat -------------------------------------------------------------
     "feed_gain": 1.0,          # value of a feed = one banked CARE unit
     "wheat_days_buffer": 2.0,
-    "wheat_tiles_per_animal": 1.3,
     "last_wheat_day": 24,   # target shed wheat = animals * buffer
     "max_wheat_price": 70,      # 1 wheat -> 2 extra eggs, so buy below ~2*egg
     # --- labour ------------------------------------------------------------
@@ -105,6 +104,8 @@ PARAMS = {
     # --- market ------------------------------------------------------------
     "fertilize_gain": 0.0,     # share of the extra yield we credit to FERTILIZE
     "fert_min_price": 4,        # below this, collecting fertilizer is a waste
+    "wheat_take_mult": 0.34,   # wheat carried per hungry animal, per trip
+    "idle_return": 1,          # idle hands walk back to the shed (measured even)
     "drop_load": 6,             # carried items that trigger a shed run
     "min_sell_slots": 4,        # market-order slots always kept for selling
     "max_hires_per_turn": 4,
@@ -300,14 +301,32 @@ def _plan(obs):
                 else:
                     empty_struct.append((x, y, kind))
 
+    # The opponent's farm is public. Everything growing on it will hit the same
+    # market we are pricing against, so count it into the supply pipeline —
+    # otherwise we keep investing in milk that their herd is about to flood.
+    opp_crop = {c: 0 for c in CROPS}
+    opp_prod = {}
+    for opp_i, opp in enumerate(farms):
+        if opp_i == player:
+            continue
+        for row in opp["tiles"]:
+            for t in row:
+                if not isinstance(t, dict):
+                    continue
+                if t.get("kind") == "PLANT":
+                    opp_crop[t["crop"]] += CROP_PROFILE[t["crop"]][1]
+                elif "animal" in t:
+                    d = ANIMALS[t["animal"]]
+                    opp_prod[d["product"]] = opp_prod.get(d["product"], 0) + int(
+                        max(0, 29 - day) * (1.0 + d["interval"]) / d["interval"])
+
     n_animals = len(animals)
     n_geese = sum(1 for _, _, t in animals if t["animal"] == "GOOSE")
     n_cows = sum(1 for _, _, t in animals if t["animal"] == "COW")
     n_sheep = sum(1 for _, _, t in animals if t["animal"] == "SHEEP")
-    n_melon = sum(1 for _, _, t in plants if t["crop"] == "MELON")
 
-    # Distance from the shed decides land use: animals need ~4 visits a day and
-    # live close in; melons need ~1 and are pushed out to the rim.
+    # Distance from the shed decides land use: animals need four visits a day
+    # and live close in, crops need about one and take the outer tiles.
     def shed_dist(pos):
         return min(_dist(pos, s) for s in shed_tiles)
 
@@ -319,13 +338,9 @@ def _plan(obs):
                 carried_animals[idx] = a
                 break
 
-    n_wheat = sum(1 for _, _, t in plants if t["crop"] == "WHEAT")
-
     empties.sort(key=shed_dist)
     n_struct_want = min(PARAMS["max_geese"] + PARAMS["cows"] + PARAMS["sheep"],
                         len(empties) + len(empty_struct) + n_animals)
-    # Wheat for feed is grown at home: buying 40 wheat a day walks the market
-    # price from $25 to $65 and eats the whole egg margin.
     n_struct_need = max(0, min(n_struct_want - n_animals - len(empty_struct),
                                PARAMS["struct_slots_ahead"]))
     struct_slots = empties[:n_struct_need]
@@ -337,7 +352,7 @@ def _plan(obs):
     # crop changes as the season runs. Each extra tile is valued at the margin,
     # after the units our existing plantings will already dump.
     inv = obs["market"]["inventory"]
-    pipeline = {c: 0 for c in CROPS}
+    pipeline = {c: opp_crop[c] * PARAMS["opponent_weight"] for c in CROPS}
     for _x, _y, t in plants:
         pipeline[t["crop"]] += CROP_PROFILE[t["crop"]][1]
     crop_plan = []
@@ -355,7 +370,7 @@ def _plan(obs):
             age, yld, occ = CROP_PROFILE[c]
             if age > days_left:
                 continue
-            rev = sell_revenue(c, yld, inv.get(c, MARKET_I0), pipeline[c])
+            rev = sell_revenue(c, yld, inv.get(c, MARKET_I0), int(pipeline[c]))
             vpd = (rev - CROPS[c]["seed"]) / float(occ)
             if c == "WHEAT":
                 vpd *= PARAMS["wheat_crop_bias"]
@@ -571,7 +586,9 @@ def _plan(obs):
                 animals_in_shed[pickup_animal] -= 1
                 carried_animals[idx] = pickup_animal
             elif need_wheat:
-                take = max(1, min(wheat_in_shed, -(-unfed // max(1, len(units))) + 2))
+                # Inventories are unbounded, so carry a real load: every extra
+                # wheat taken now is a shed round-trip not made later.
+                take = max(1, min(wheat_in_shed, int(unfed * PARAMS["wheat_take_mult"]) + 2))
                 act = ["PICKUP", "WHEAT", take]
                 wheat_in_shed -= take
                 inv["WHEAT"] = inv.get("WHEAT", 0) + take
@@ -587,7 +604,11 @@ def _plan(obs):
             act = list(job["op"]) if pos == job["pos"] else _step_towards(pos, job["pos"])
 
         if act is None:
-            if carry > 0 or pos != shed_target:
+            # With nothing to do, only walk back if there is something to unload:
+            # two thirds of every turn is already spent walking.
+            if carry > 0 and pos != shed_target:
+                act = _step_towards(pos, shed_target)
+            elif PARAMS["idle_return"] and pos != shed_target:
                 act = _step_towards(pos, shed_target)
             else:
                 act = ["PASS"]
@@ -702,7 +723,7 @@ def _plan(obs):
             open_struct = len(empty_struct) + build_budget - pending_animals - len(carried_animals)
             slots = min(open_struct, PARAMS["max_pending_animals"] - pending_animals)
             reserve = PARAMS["cash_reserve"] + n_animals * min(wheat_price, 40) * 1.5
-            herd_pipeline = {}
+            herd_pipeline = {k: v * PARAMS["opponent_weight"] for k, v in opp_prod.items()}
             for _x, _y, t in animals:
                 d = ANIMALS[t["animal"]]
                 left = max(0, 29 - day)
@@ -716,7 +737,8 @@ def _plan(obs):
                     if have[a] + shed.get(a, 0) >= caps[a] or budget - d["cost"] < reserve:
                         continue
                     v = animal_value(a, day, inv.get(d["product"], MARKET_I0),
-                                     herd_pipeline.get(d["product"], 0), fert_price, wheat_price)
+                                     int(herd_pipeline.get(d["product"], 0)), fert_price,
+                                     wheat_price)
                     if v > best_v:
                         best, best_v = a, v
                 if best is None:
