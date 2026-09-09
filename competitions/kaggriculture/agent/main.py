@@ -68,8 +68,11 @@ MOVES = {"NORTH": (0, -1), "SOUTH": (0, 1), "EAST": (1, 0), "WEST": (-1, 0)}
 
 PARAMS = {
     # --- crops -------------------------------------------------------------
+    "town_drain_weight": 1.0,   # how much of the town's future demand to price in
     "min_crop_value": 25.0,     # $/tile/day below which a tile stays empty
-    "wheat_crop_bias": 0.8,     # wheat is feed first; its sale price flatters it
+    "wheat_crop_bias": 0.8,     # when feed is covered, wheat is just a cash crop
+    "wheat_short_bias": 2.5,    # when it is not, growing feed outranks its sale price
+    "wheat_cover_days": 4.0,    # days of feed on hand that counts as covered
     "max_crop_plan": 40,
     "labour_efficiency": 0.70,  # share of unit-turns that are not walking
     "seeds_per_turn": 6,
@@ -111,6 +114,7 @@ PARAMS = {
     "max_hires_per_turn": 4,
     # --- scheduler ---------------------------------------------------------
     "action_value": 30.0,       # dollars a unit-turn is worth (distance charge)
+    "cluster_decay": 0.7,      # weight of the 2nd, 3rd... job on the same tile
     "sticky_bonus": 30.0,
     "fetch_range": 6,       # discourages re-targeting mid-walk
     "build_value": 160.0,
@@ -210,6 +214,35 @@ def animal_value(name, day, market_inv, pipeline, fert_price, wheat_price, last_
             + alive_days * fert_price * 0.55      # fertilizer price decays as we sell
             - alive_days * wheat_price * 0.5      # we only feed when it pays
             - d["cost"])
+
+
+# Each unlocked shop instance consumes one of every product it demands every 4
+# turns (a single-product shop takes two), and the town centre takes one of
+# every non-fertilizer product once a day. Shops keep unlocking every 3 days up
+# to 8 instances, so this drain grows all season.
+SHOPS = {
+    "BAKERY": ("EGG", "WHEAT"),
+    "PIZZA_SHOP": ("MILK", "TOMATO", "WHEAT"),
+    "BRUNCH_SPOT": ("EGG", "WHEAT", "STRAWBERRY"),
+    "YARN_STORE": ("WOOL",),
+    "ICE_CREAM_SHOP": ("STRAWBERRY", "MILK", "WHEAT"),
+    "PET_CAFE": ("CARROT",),
+    "SMOOTHIE_SHOP": ("STRAWBERRY", "MILK"),
+    "FARMERS_MARKET": ("WHEAT", "CARROT", "TOMATO", "STRAWBERRY"),
+}
+
+
+def town_drain(shops):
+    """Units per day the town removes from the market, per product."""
+    drain = {p: (0.0 if p == "FERTILIZER" else 1.0) for p in PRODUCTS}
+    for name in shops or ():
+        items = SHOPS.get(name)
+        if not items:
+            continue
+        per_day = 12.0 if len(items) == 1 else 6.0
+        for item in items:
+            drain[item] += per_day
+    return drain
 
 
 LAND_PRICES = [1000, 2000, 4000]
@@ -355,6 +388,12 @@ def _plan(obs):
     pipeline = {c: opp_crop[c] * PARAMS["opponent_weight"] for c in CROPS}
     for _x, _y, t in plants:
         pipeline[t["crop"]] += CROP_PROFILE[t["crop"]][1]
+    # Days of feed on hand, counting wheat still in the ground.
+    growing_wheat = sum(1 for _x, _y, t in plants if t["crop"] == "WHEAT")
+    wheat_cover = ((shed.get("WHEAT", 0) + sum(u[2].get("WHEAT", 0) for u in units)
+                    + growing_wheat * CROP_PROFILE["WHEAT"][1])
+                   / float(max(1, n_animals + pending_animals)))
+
     crop_plan = []
     days_left = 29 - day
     # Planting past what the hands can water just manufactures weeds: a tile
@@ -364,22 +403,57 @@ def _plan(obs):
     crop_capacity = int((labour - (n_animals + pending_animals) * PARAMS["work_per_animal"])
                         / PARAMS["work_per_plant"])
     room = max(0, min(PARAMS["max_crop_plan"], crop_capacity - len(plants)))
+    # An ongoing crop planted late still delivers the yields that land before the
+    # season ends: a strawberry sown on day 15 pays two of its four. Valuing it
+    # at all-or-nothing retired strawberry from the plan on day 14 and left the
+    # best late tiles going to wheat at half the return.
+    def _partial(c):
+        """(yields that will actually land, days the tile is tied up)."""
+        cd = CROPS[c]
+        age, yld, occ = CROP_PROFILE[c]
+        if not cd["ongoing"]:
+            return (yld, occ) if age <= days_left else (0, occ)
+        n = 0
+        last = 0
+        for k in range(cd["max_yield"]):
+            a = cd["first_yield_day"] + k * cd["interval"]
+            if a > days_left:
+                break
+            n, last = n + 1, a
+        return n, min(occ, last + 1)
+
+    # Price the crop against the market it will actually be sold into: the town
+    # will have eaten `drain * days` more of it by the time it is harvested.
+    # Ignoring that made every additional tile look like self-inflicted glut and
+    # left a third of the farm standing empty.
+    drain = town_drain(obs.get("town", {}).get("unlocked_shops"))
+
+    def _sale_inventory(c, wait_days):
+        d = drain.get(c, 0.0) * wait_days * PARAMS["town_drain_weight"]
+        return max(MARKET_I0 - 4000, inv.get(c, MARKET_I0) - d)
+
     for pos in crop_tiles[:room]:
-        best_c, best_v = None, 0.0
+        best_c, best_v, best_y = None, 0.0, 0
         for c in CROPS:
-            age, yld, occ = CROP_PROFILE[c]
-            if age > days_left:
+            yld, occ = _partial(c)
+            if yld <= 0:
                 continue
-            rev = sell_revenue(c, yld, inv.get(c, MARKET_I0), int(pipeline[c]))
+            rev = sell_revenue(c, yld, _sale_inventory(c, CROPS[c]["first_yield_day"]),
+                               int(pipeline[c]))
             vpd = (rev - CROPS[c]["seed"]) / float(occ)
             if c == "WHEAT":
-                vpd *= PARAMS["wheat_crop_bias"]
+                # Wheat is feed before it is cash. Its sale price understates it
+                # whenever the herd is running short, because the alternative is
+                # buying on a curve that climbs as 25 + sqrt(units drawn down) --
+                # and an unfed animal stops banking its CARE bonus.
+                vpd *= PARAMS["wheat_crop_bias"] if wheat_cover >= PARAMS["wheat_cover_days"] \
+                    else PARAMS["wheat_short_bias"]
             if vpd > best_v:
-                best_c, best_v = c, vpd
+                best_c, best_v, best_y = c, vpd, yld
         if best_c is None or best_v < PARAMS["min_crop_value"]:
             break
         crop_plan.append((pos, best_c, best_v))
-        pipeline[best_c] += CROP_PROFILE[best_c][1]
+        pipeline[best_c] += best_y
     want_seeds = {}
     for _pos, c, _v in crop_plan:
         want_seeds[c] = want_seeds.get(c, 0) + 1
@@ -533,29 +607,54 @@ def _plan(obs):
             add(pos, ["DIG"], PARAMS["dig_value"], "dig")
 
     # ------------------------------------------------------- unit assignment
+    # Two thirds of every unit-turn used to be spent walking, because each unit
+    # was sent to a single best job and then re-decided from scratch next turn.
+    # Jobs are grouped by tile instead: an animal tile is usually worth four
+    # consecutive turns (feed, care, harvest, collect) with no walking at all,
+    # so a unit should travel to the tile with the best *total* work on it, and
+    # the walk is amortised over everything it will do once it arrives.
     unfed = sum(1 for _, _, t in animals if not t["fed_today"])
+
+    def _can_do(job, idx, inv):
+        if job["kind"] == "feed" and inv.get("WHEAT", 0) <= 0:
+            return False
+        if job["kind"] == "fertilize" and inv.get("FERTILIZER", 0) <= 0:
+            return False
+        if job["kind"] and job["kind"].startswith("place:"):
+            return carried_animals.get(idx) == job["kind"].split(":")[1]
+        return True
+
+    by_tile = {}
+    for ji, job in enumerate(jobs):
+        by_tile.setdefault(job["pos"], []).append(ji)
+
     assign = {}
     taken = set()
     pairs = []
+    decay = PARAMS["cluster_decay"]
     for ui, (idx, pos, inv) in enumerate(units):
-        for ji, job in enumerate(jobs):
-            if job["kind"] == "feed" and inv.get("WHEAT", 0) <= 0:
+        for tpos, jis in by_tile.items():
+            doable = [ji for ji in jis if _can_do(jobs[ji], idx, inv)]
+            if not doable:
                 continue
-            if job["kind"] == "fertilize" and inv.get("FERTILIZER", 0) <= 0:
-                continue
-            if job["kind"] and job["kind"].startswith("place:"):
-                if carried_animals.get(idx) != job["kind"].split(":")[1]:
-                    continue
-            score = job["val"] - _dist(pos, job["pos"]) * PARAMS["action_value"]
-            if _LAST.get((player, idx)) == (job["pos"], job["op"][0]):
+            doable.sort(key=lambda ji: -jobs[ji]["val"])
+            # Later jobs on the tile are worth less: each one costs another turn
+            # and may be done by whoever passes through next.
+            value = 0.0
+            w = 1.0
+            for ji in doable:
+                value += jobs[ji]["val"] * w
+                w *= decay
+            score = value - _dist(pos, tpos) * PARAMS["action_value"]
+            if _LAST.get((player, idx)) == tpos:
                 score += PARAMS["sticky_bonus"]
-            pairs.append((score, ui, ji))
-    pairs.sort(reverse=True)
-    for _score, ui, ji in pairs:
-        if ui in assign or ji in taken:
+            pairs.append((score, ui, tpos, doable[0]))
+    pairs.sort(key=lambda p: (-p[0], p[1]))
+    for _score, ui, tpos, ji in pairs:
+        if ui in assign or tpos in taken:
             continue
         assign[ui] = ji
-        taken.add(ji)
+        taken.add(tpos)
 
     # ------------------------------------------------------------ unit moves
     unit_actions = []
@@ -626,8 +725,7 @@ def _plan(obs):
 
     for ui, (idx, _pos, _inv) in enumerate(units):
         if ui in assign:
-            job = jobs[assign[ui]]
-            _LAST[(player, idx)] = (job["pos"], job["op"][0])
+            _LAST[(player, idx)] = jobs[assign[ui]]["pos"]
         else:
             _LAST.pop((player, idx), None)
 
@@ -736,7 +834,12 @@ def _plan(obs):
                 for a, d in ANIMALS.items():
                     if have[a] + shed.get(a, 0) >= caps[a] or budget - d["cost"] < reserve:
                         continue
-                    v = animal_value(a, day, inv.get(d["product"], MARKET_I0),
+                    drained = max(MARKET_I0 - 4000,
+                                  inv.get(d["product"], MARKET_I0)
+                                  - town_drain(obs.get("town", {}).get("unlocked_shops")).get(
+                                      d["product"], 0.0)
+                                  * d["first_yield_day"] * PARAMS["town_drain_weight"])
+                    v = animal_value(a, day, drained,
                                      int(herd_pipeline.get(d["product"], 0)), fert_price,
                                      wheat_price)
                     if v > best_v:
