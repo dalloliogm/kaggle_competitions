@@ -88,9 +88,10 @@ PARAMS = {
     "max_pending_animals": 3,   # unplaced livestock is dead capital
     # --- wheat -------------------------------------------------------------
     "feed_gain": 1.0,          # value of a feed = one banked CARE unit
-    "wheat_days_buffer": 2.0,
+    "wheat_days_buffer": 4.0,   # days of feed to keep in the shed; 2 starved the herd
     "last_wheat_day": 24,   # target shed wheat = animals * buffer
-    "max_wheat_price": 70,      # 1 wheat -> 2 extra eggs, so buy below ~2*egg
+    "max_wheat_price": 70,      # floor under the dynamic ceiling below
+    "feed_price_share": 0.0,    # buy feed up to this share of the herd's product price
     # --- labour ------------------------------------------------------------
     "max_hands": 13,
     "actions_per_unit": 24,
@@ -110,6 +111,10 @@ PARAMS = {
     "wheat_take_mult": 0.34,   # wheat carried per hungry animal, per trip
     "idle_return": 1,          # idle hands walk back to the shed (measured even)
     "drop_load": 6,             # carried items that trigger a shed run
+    "hold_days": 0.0,          # 0 = sell on sight; holding measured worse (see LEARNINGS)
+    "hold_gain": 1.15,         # hold only if waiting beats selling by this much
+    "hold_shed_cap": 70,       # never hold once the shed is this full
+    "dump_days": 2,            # final days: sell everything, stock is worthless
     "min_sell_slots": 4,        # market-order slots always kept for selling
     "max_hires_per_turn": 4,
     # --- scheduler ---------------------------------------------------------
@@ -743,17 +748,30 @@ def _plan(obs):
     budget = money
     last_day = day >= 29
 
-    # Sell everything sellable; price only recovers through town demand, and the
-    # opponent is selling into the same curve, so being early is worth more than
-    # holding out.
+    # Hold what the town is about to make scarcer. Shops eat 6 units a day of
+    # every product they demand, so a scarce resource's price climbs all season
+    # (strawberry runs $120 -> $330); dumping a harvest the turn it lands sells
+    # into the cheapest market it will ever have. Fertilizer and melon have no
+    # shop demand, so they only ever get cheaper and go out immediately.
+    sell_drain = town_drain(obs.get("town", {}).get("unlocked_shops"))
+    hold_days = PARAMS["hold_days"]
+    room_pressure = shed_count > PARAMS["hold_shed_cap"]
+    dumping = day >= 29 - PARAMS["dump_days"]
     for item in PRODUCTS:
         if item == "WHEAT":
             continue
         qty = shed.get(item, 0)
-        if qty > 0:
-            value = qty * prices.get(item, 1)
-            sells.append((value, ["SELL", item, qty]))
-            budget += value
+        if qty <= 0:
+            continue
+        p_now = prices.get(item, 1)
+        if not dumping and not room_pressure and hold_days > 0:
+            later = max(MARKET_I0 - 4000,
+                        inv.get(item, MARKET_I0) - sell_drain.get(item, 0.0) * hold_days)
+            if market_price(item, later) > p_now * PARAMS["hold_gain"]:
+                continue
+        value = qty * p_now
+        sells.append((value, ["SELL", item, qty]))
+        budget += value
     # Wheat above what the animals need is dead weight.
     keep_wheat = 0 if last_day else int(n_animals * PARAMS["wheat_days_buffer"]) + 4
     surplus_wheat = shed.get("WHEAT", 0) - keep_wheat
@@ -785,7 +803,13 @@ def _plan(obs):
         want_wheat = int(n_animals * PARAMS["wheat_days_buffer"]) + 3
         short = want_wheat - wheat_stock
         room = 100 - shed_count
-        if short > 0 and wheat_price <= PARAMS["max_wheat_price"] and room > 4:
+        # A fed-and-cared animal banks one extra unit of its product, so a wheat
+        # is worth up to that unit: ~$40 for a goose but $250+ for a dairy cow.
+        # A flat $70 ceiling was a leftover from the goose era and starved the
+        # herd the moment the town pushed wheat past it.
+        herd_worth = max([prod_price[t["animal"]] for _x, _y, t in animals] or [0])
+        wheat_ceiling = max(PARAMS["max_wheat_price"], herd_worth * PARAMS["feed_price_share"])
+        if short > 0 and wheat_price <= wheat_ceiling and room > 4:
             qty = min(short, room - 2, max(0, int((budget - PARAMS["cash_reserve"]) // max(1, wheat_price))))
             if qty > 0:
                 orders.append(["BUY_PRODUCT", "WHEAT", qty])
