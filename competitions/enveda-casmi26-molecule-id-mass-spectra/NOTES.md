@@ -148,3 +148,6 @@ Read-outs:
 
 ## 2026-12-12 status (see STATUS_2026-12-12.md)
 - 0.524 fork scored **0.524** (best so far). 0.526 fork (v1, completed after a long queue) submitted as ref 59761918. New public 0.531 (sanpier neural rank-1 swap) and 0.532 (cosmorin 12-model fusion) forks pushed, commit runs pending. Board: top 0.591, gold 0.550, silver 0.533, bronze 0.532; our 0.524 ~rank 2,300 of 7,302. Deadline 2026-12-14 23:59 UTC: forks must be submitted early (rerun ~7 h).
+
+### 2026-12-12 16:50 UTC: 0.531 fork submitted
+- `dalloliogm/casmi26-fork-0531-sanpier` v1 commit run clean (c2a neural rank-1 swap dry-run ok, vt runner failed 0, valid file); submitted. The 0.532 fork (cosmorin) is still QUEUED; 0.526 fork (ref 59761918) pending.
