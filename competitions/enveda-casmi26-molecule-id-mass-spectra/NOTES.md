@@ -151,3 +151,7 @@ Read-outs:
 
 ### 2026-12-12 16:50 UTC: 0.531 fork submitted
 - `dalloliogm/casmi26-fork-0531-sanpier` v1 commit run clean (c2a neural rank-1 swap dry-run ok, vt runner failed 0, valid file); submitted. The 0.532 fork (cosmorin) is still QUEUED; 0.526 fork (ref 59761918) pending.
+
+## 2026-12-12 22:25 UTC — 0.532 fork submitted
+- Ref **59775092**: fork of cosmorin public 0.532 (`casmi26-fork-0532-cosmorin` v1), unmodified. Commit run clean (0 tracebacks, `neon17_12arch_fdb` COMPLETE, 400 rows). Scoring pending (~7 h rerun).
+- 59761918 (0.526 fork) and 59764463 (0.531 fork) still pending. Final picks: decide Dec 13; deadline Dec 14 23:59 UTC.
