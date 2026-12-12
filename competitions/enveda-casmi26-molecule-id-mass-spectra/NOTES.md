@@ -145,3 +145,6 @@ Read-outs:
 
 ### 2026-12-06 12:0x: 0.524 fork submitted
 - `dalloliogm/casmi26-fork-0524-omer` v1 commit run clean (fast path placeholder lists, stages verified in log: gnps-full + MassBank libraries 322,624 refs loaded, compliance check excluded 117 NIST-derived rows, fr3to25 applied, VT overlay applied, STRAT applied: weak group 270/400 in the placeholder file). Submitted as **ref 59439786**. The 0.526 fork (ozertuu) was still QUEUED at 11:58 UTC.
+
+## 2026-12-12 status (see STATUS_2026-12-12.md)
+- 0.524 fork scored **0.524** (best so far). 0.526 fork (v1, completed after a long queue) submitted as ref 59761918. New public 0.531 (sanpier neural rank-1 swap) and 0.532 (cosmorin 12-model fusion) forks pushed, commit runs pending. Board: top 0.591, gold 0.550, silver 0.533, bronze 0.532; our 0.524 ~rank 2,300 of 7,302. Deadline 2026-12-14 23:59 UTC: forks must be submitted early (rerun ~7 h).

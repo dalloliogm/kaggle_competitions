@@ -14,7 +14,10 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | 2026-11-21 | Fork of public 0.495 (hananfish `casmi26-0498-lotus-verify`; base guhongbin v589 + provenance-rebuilt extlib `taeyangg4/casmi26-extlib-gnps-full` + FR 3-25 + P5 tail + neighbour network D-L1) | n/a | **0.495** (ref 58689776; reproduces the page score) | - | dalloliogm/casmi26-fork-0495-hananfish v1 | unmodified, attributed |
 | 2026-11-21 | Fork of public 0.498 (heliosli `casmi26-0-498-public-demo`: FRIGID E1 on a 2nd T4 + joint ranker + RR v3 etc.) | n/a | NOT SUBMITTED: commit run ERRORed | - | dalloliogm/casmi26-fork-0498-heliosli v1 | cause being diagnosed |
 | 2026-12-06 | Fork of public 0.526 (ozertuu `0-524-casmi26-dual-neural-physical-isomer`; omerfarukmerey 0.524 STRAT base + jnliang fwdfrag/crossphys/isomercross scorers, all-polarity) | n/a | pending | - | dalloliogm/casmi26-fork-0526-ozertuu v1 | unmodified, attributed |
-| 2026-12-06 | Fork of public 0.524 (omerfarukmerey `casmi26-lb-0-524-rerank-only-where-it-helps`: V66AG analog channel + virtual NP tier + overlay/AN2/ICE+GL, STRAT rule) | n/a | pending | - | dalloliogm/casmi26-fork-0524-omer v1 | submitted ref 59439786 (pending); commit run clean, all stages ran incl. STRAT; alex chilton reproduced 0.524 exactly |
+| 2026-12-06 | Fork of public 0.524 (omerfarukmerey `casmi26-lb-0-524-rerank-only-where-it-helps`: V66AG analog channel + virtual NP tier + overlay/AN2/ICE+GL, STRAT rule) | n/a | pending | - | dalloliogm/casmi26-fork-0524-omer v1 | **0.524** (ref 59439786, reproduced); commit run clean, all stages ran incl. STRAT; alex chilton reproduced 0.524 exactly |
+| 2026-12-12 | Fork of public 0.526 (jnliang e160 via ozertuu: 6-model KEEP1 fusion + STRAT) | n/a | pending (ref 59761918) | - | dalloliogm/casmi26-fork-0526-ozertuu v1 | unmodified |
+| 2026-12-12 | Fork of public 0.532 (cosmorin: 12-arch rank 2-25 fusion on sanpier 0.531 neural rank-1 swap) | n/a | pending | - | dalloliogm/casmi26-fork-0532-cosmorin v1 | deadline-critical |
+| 2026-12-12 | Fork of public 0.531 (sanpier neural rank-1 swap on ICE-blind lists) | n/a | pending | - | dalloliogm/casmi26-fork-0531-sanpier v1 | all inputs public |
 
 ## Tried
 
