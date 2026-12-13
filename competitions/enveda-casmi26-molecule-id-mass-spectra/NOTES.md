@@ -155,3 +155,7 @@ Read-outs:
 ## 2026-12-12 22:25 UTC — 0.532 fork submitted
 - Ref **59775092**: fork of cosmorin public 0.532 (`casmi26-fork-0532-cosmorin` v1), unmodified. Commit run clean (0 tracebacks, `neon17_12arch_fdb` COMPLETE, 400 rows). Scoring pending (~7 h rerun).
 - 59761918 (0.526 fork) and 59764463 (0.531 fork) still pending. Final picks: decide Dec 13; deadline Dec 14 23:59 UTC.
+
+## 2026-12-13 00:10 UTC — scores
+- 59761918 (0.526 fork) = **0.526**; 59764463 (0.531 sanpier fork) = **0.531** (best so far); 59775092 (0.532 cosmorin fork) pending.
+- Medal lines (12-12): silver 0.533, bronze 0.532. Tentative final picks: 0.532 fork (if ≥0.531) + 0.531 fork.
