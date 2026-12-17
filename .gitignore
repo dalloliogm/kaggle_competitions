@@ -13,3 +13,6 @@ __pycache__/
 .kaggle_cache/
 kaggle_outputs/
 working/
+
+# Local competition data (downloaded via kaggle CLI)
+data/
