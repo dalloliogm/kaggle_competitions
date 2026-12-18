@@ -1,0 +1,29 @@
+# Tasks
+
+## Current Goal
+
+Get a first valid notebook submission in, then build a **study-robust** survival ensemble. Half of the score is the trial stratum, which has
+no training labels, so shift-robustness decisions matter more than squeezing the registry CV.
+
+## Next Experiments
+
+1. Push `scripts/features.py` + baseline as a Kaggle notebook (internet off, attach competition data) and spend the first submission slot to
+   get a public-LB anchor. Note: sksurv/lifelines may be missing on Kaggle; the tutorial notebook only needs numpy/pandas/sklearn/xgboost.
+2. Study-robust feature set: drop `QRSINTERV`/`PRINTERV` aggregates, visit-count/day features that may encode the study, and train-constant alias columns; compare registry CV and masked-feature stress test.
+3. Model zoo with rank-averaging: Coxnet, RSF, GBM-Cox (xgboost/lightgbm), AFT (Weibull), ExtraSurvivalTrees, simple NN (DeepSurv-like).
+4. Longitudinal features beyond first/last: AUC over days 0-99, early-vs-late slope, ECOG>=1 flag, QoL change from baseline, weight loss %, dose-action (`AEACNRIB`), time-since-prior-therapy (`STAGEINITDAY`, prior start days).
+5. Domain adaptation using the unlabeled test cohort at rerun time (adversarial validation train-vs-test, importance weighting, pseudo-labels) - only lever that touches STUDYTYPE=1.
+6. Check external knowledge: published PFS prognostic factors for HR+/HER2- mBC on ribociclib (MONALEESA, CompLEEment-1 / registry data) for feature priors and sanity checks.
+7. Per `docs/kaggle-competition-lessons.md`: consider hard-negative / uncertain-case review only if labels turn out noisy; here labels are clean survival outcomes, so prioritise grouped OOF + shift tests over manual annotation.
+
+## Done
+
+- 2026-12-18: workspace initialised on `main`; official pages saved to `references/`; data downloaded to `data/` (gitignored).
+- 2026-12-18: `scripts/features.py` (table -> patient features), `scripts/baseline_cv.py` (Coxnet + RSF repeated CV), `scripts/validate_submission.py`.
+- 2026-12-18: tutorial notebook `notebooks/novartis-breastcancer-competition-tutorial.ipynb` (executed on synthetic fallback and on real data; not uploaded).
+
+## Questions
+
+- How is the hidden trial cohort's follow-up/censoring structure different (trial = scheduled visits, tighter progression assessment)? Affects whether visit-pattern features transfer.
+- Do public notebooks/discussion reveal anything about the trial stratum (e.g. which features shift)? Check Discussion/Code tabs.
+- Are Kaggle images shipping `scikit-survival`/`lifelines`? Verify on first notebook run, else vendor or avoid.
