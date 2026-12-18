@@ -31,6 +31,9 @@ Capture durable information learned while working on this competition. This is f
 ## Models
 
 - Coxnet > RSF ~ XGBoost-Cox in first runs (0.625 vs 0.609 vs 0.616). Differences between models are small; blending gives ~+0.002 over best single.
+- Kaggle-safe zoo (robust cols): ExtraTrees on Cox **martingale residuals** (min_samples_leaf 40) 0.625 > XGB-Cox depth 2 0.621 ~ XGB-AFT 0.620 > ridge Cox 0.612 > LightGBM-on-martingale 0.605. Strong regularisation (shallow trees, big leaves, ridge) wins with 1.1k patients / ~400 noisy columns.
+- XGBoost `survival:aft` needs `base_score=log(median time)`; with the default it scored 0.56 instead of 0.62.
+- Blends of 2-4 of these models land at 0.628-0.629; subset differences are noise. Don't pick the "best subset" from the same OOF.
 
 ## Ensembling And Submission Behavior
 
@@ -38,7 +41,8 @@ Capture durable information learned while working on this competition. This is f
 
 ## Leaderboard Notes
 
-- 2026-12-18: XGB-Cox baseline (registry CV 0.616) scored **0.69** public. Top ~0.71 on day 2. Public score above local registry CV is plausible because the trial stratum and the 35% public subset differ; do not over-read it.
+- 2026-12-18: ensemble (registry CV 0.629) scored **0.70** public; XGB-Cox baseline (CV 0.616) scored 0.69. LB shows 2 decimals, so differences < 0.01 are invisible.
+- (earlier) XGB-Cox baseline (registry CV 0.616) scored **0.69** public. Top ~0.71 on day 2. Public score above local registry CV is plausible because the trial stratum and the 35% public subset differ; do not over-read it.
 - 3 submissions/day, 2 finals.
 
 ## Tooling (this container / repo)

@@ -93,6 +93,14 @@ def build_features(split: str, data_dir: Path | None = None) -> pd.DataFrame:
     return X
 
 
+
+def robust_columns(cols):
+    """Drop QRS/PR ECG aggregates (always missing for trial patients) and visit-count/visit-day features (can encode the protocol schedule)."""
+    bad = ("ECG_QRSINTERV", "ECG_PRINTERV")
+    sched = ("_n", "_firstday", "_lastday")
+    return [c for c in cols if not c.startswith(bad) and not (c.endswith(sched) and c.split("_")[0] in {"VS", "ECOG", "ECG", "QS1", "QS2"})]
+
+
 TARGETS = ["PROGRESS", "PROGRESSDAY"]
 
 
