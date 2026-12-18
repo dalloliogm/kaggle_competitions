@@ -1,0 +1,9 @@
+# Prizes (Kaggle competition page, fetched 2026-12-18)
+
+- **1st Place:** $12,000
+- **2nd Place:** $10,000
+- **3rd Place:** $8,000
+- **4th Place:** $5,000
+- **5th Place:** $5,000
+- **6th Place:** $5,000
+- **7th Place:** $5,000
