@@ -25,6 +25,9 @@ def find_data_dir() -> Path:
     cands = [Path("/kaggle/input/novartis-breastcancer"), Path("data"), Path("competitions/novartis-breastcancer/data"), Path("../data")]
     if "__file__" in globals():  # not defined when embedded in a notebook cell
         cands.append(Path(__file__).resolve().parents[1] / "data")
+    k = Path("/kaggle/input")
+    if k.exists():  # mount point differs between Kaggle runtimes -> search for it
+        cands += sorted(f.parent for f in k.rglob("train.csv") if (f.parent / "train").is_dir())
     for p in cands:
         if (p / "train.csv").exists():
             return p

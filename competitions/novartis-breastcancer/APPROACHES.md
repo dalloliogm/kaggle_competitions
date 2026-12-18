@@ -6,7 +6,7 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 
 | Date | Approach | Local CV | Public LB | Private LB | Notebook/commit | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-18 | Rank-blend Coxnet + RSF on engineered table aggregates (408 cols after dropping train-constant) | 0.6266 registry OOF (3x5-fold) | not submitted | - | `scripts/baseline_cv.py` | Registry-only CV; trial stratum unvalidated |
+| 2026-12-18 | XGBoost `survival:cox`, 3 seeds rank-averaged, on engineered table aggregates (408 cols) | 0.6156 registry OOF (2x5-fold) | **0.69** (sub 60055983) | - | kernel `dalloliogm/novartis-baseline-submission` v2, `notebooks/novartis-baseline-submission.ipynb` | First submission. Local Coxnet+RSF blend (0.627) not usable on Kaggle: no scikit-survival. Top of LB ~0.71 on day 2 |
 
 ## Tried
 
@@ -17,6 +17,12 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | 2026-12-18 | XGBoost `survival:cox` (150 trees, depth 3) | tutorial notebook | 0.6156 +- 0.0022 | - | Comparable to RSF | Tune; compare to LightGBM |
 | 2026-12-18 | Clinical-only logistic proxy (17 columns) | tutorial notebook | 0.5689 | - | Engineered features add ~+0.05 | Keep as anchor |
 | 2026-12-18 | Ablations on XGB-Cox (3 repeats): drop QoL / ECG / VS tables | tutorial notebook | +0.0035 / +0.0042 / -0.0007 vs full | - | Within ~1-2 seed sd: table groups barely matter | Revisit with better aggregates |
+
+## Submissions
+
+| Date | Ref | Kernel/version | Description | Public LB | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-18 | 60055983 | `dalloliogm/novartis-baseline-submission` v2 | XGB-Cox x3 seeds, rank-avg | 0.69 | COMPLETE (3 submissions/day: 1 used) |
 
 ## Backlog
 

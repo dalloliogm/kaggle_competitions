@@ -7,8 +7,7 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 
 ## Next Experiments
 
-1. Push `scripts/features.py` + baseline as a Kaggle notebook (internet off, attach competition data) and spend the first submission slot to
-   get a public-LB anchor. Note: sksurv/lifelines may be missing on Kaggle; the tutorial notebook only needs numpy/pandas/sklearn/xgboost.
+1. ~~Push baseline and get a public-LB anchor~~ done (0.69). Next: bring Coxnet/RSF-like diversity to Kaggle without scikit-survival (sklearn ridge/elastic-net Cox via xgboost/lightgbm, `sklearn` ExtraTrees on rank targets, own Coxnet via `glmnet`-style coordinate descent or a torch/numpy Cox ridge).
 2. Study-robust feature set: drop `QRSINTERV`/`PRINTERV` aggregates, visit-count/day features that may encode the study, and train-constant alias columns; compare registry CV and masked-feature stress test.
 3. Model zoo with rank-averaging: Coxnet, RSF, GBM-Cox (xgboost/lightgbm), AFT (Weibull), ExtraSurvivalTrees, simple NN (DeepSurv-like).
 4. Longitudinal features beyond first/last: AUC over days 0-99, early-vs-late slope, ECOG>=1 flag, QoL change from baseline, weight loss %, dose-action (`AEACNRIB`), time-since-prior-therapy (`STAGEINITDAY`, prior start days).
@@ -21,6 +20,8 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-18: workspace initialised on `main`; official pages saved to `references/`; data downloaded to `data/` (gitignored).
 - 2026-12-18: `scripts/features.py` (table -> patient features), `scripts/baseline_cv.py` (Coxnet + RSF repeated CV), `scripts/validate_submission.py`.
 - 2026-12-18: tutorial notebook `notebooks/novartis-breastcancer-competition-tutorial.ipynb` (executed on synthetic fallback and on real data; not uploaded).
+
+- 2026-12-18: kernel `dalloliogm/novartis-baseline-submission` v2 pushed, run COMPLETE, submitted: public LB 0.69 (ref 60055983).
 
 ## Questions
 

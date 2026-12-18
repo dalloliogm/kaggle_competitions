@@ -38,10 +38,13 @@ Capture durable information learned while working on this competition. This is f
 
 ## Leaderboard Notes
 
-- Not yet submitted. 3 submissions/day, 2 finals.
+- 2026-12-18: XGB-Cox baseline (registry CV 0.616) scored **0.69** public. Top ~0.71 on day 2. Public score above local registry CV is plausible because the trial stratum and the 35% public subset differ; do not over-read it.
+- 3 submissions/day, 2 finals.
 
 ## Tooling (this container / repo)
 
+- **Kaggle runtime**: data mounts at `/kaggle/input/competitions/novartis-breastcancer/` (not `/kaggle/input/novartis-breastcancer/`); `find_data_dir()` now searches `/kaggle/input` recursively. Kaggle's image has **no scikit-survival** (and lifelines is not guaranteed) -> keep Kaggle notebooks to numpy/pandas/sklearn/xgboost, guard sksurv imports. Internet is off, so no pip install.
+- Submit a completed kernel version with `KaggleApi().competition_submit_code(file_name='submission.csv', competition='novartis-breastcancer', kernel='dalloliogm/novartis-baseline-submission', kernel_version=N, message=...)`; scoring takes ~1-2 min here. Push with `scripts/kaggle_push_notebook.sh <nb> <owner/slug>` (uses the sidecar `*.kernel-metadata.json`, which lists `competition_sources`).
 - `uvx kaggle` fails with `ModuleNotFoundError: No module named 'six'` -> use `uvx --index-url https://pypi.org/simple --with six kaggle ...`.
 - `kaggle competitions pages` CLI parsing is broken for the positional competition arg in this version; use the Python client: `KaggleApi().competition_list_pages('novartis-breastcancer')`. `scripts/init_competition_workspace.py` therefore cannot fetch description/evaluation/rules pages (it warns) - copy them manually into `references/`.
 - Auth: `KAGGLE_API_TOKEN` env var is present in this container and the CLI reports `auth_method: ACCESS_TOKEN` as user `dalloliogm`.
