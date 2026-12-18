@@ -7,7 +7,7 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 
 ## Next Experiments
 
-1. ~~Push baseline and get a public-LB anchor~~ done (0.69). Next: bring Coxnet/RSF-like diversity to Kaggle without scikit-survival (sklearn ridge/elastic-net Cox via xgboost/lightgbm, `sklearn` ExtraTrees on rank targets, own Coxnet via `glmnet`-style coordinate descent or a torch/numpy Cox ridge).
+1. ~~Baseline anchor (0.69)~~ and ~~Kaggle-safe ensemble (0.70)~~ done. Next: improve the strongest single model (ExtraTrees on martingale residuals) and add genuinely different learners (e.g. survival trees via sklearn on pseudo-observations, MLP Cox, pairwise-ranking objective).
 2. Study-robust feature set: drop `QRSINTERV`/`PRINTERV` aggregates, visit-count/day features that may encode the study, and train-constant alias columns; compare registry CV and masked-feature stress test.
 3. Model zoo with rank-averaging: Coxnet, RSF, GBM-Cox (xgboost/lightgbm), AFT (Weibull), ExtraSurvivalTrees, simple NN (DeepSurv-like).
 4. Longitudinal features beyond first/last: AUC over days 0-99, early-vs-late slope, ECOG>=1 flag, QoL change from baseline, weight loss %, dose-action (`AEACNRIB`), time-since-prior-therapy (`STAGEINITDAY`, prior start days).
@@ -22,6 +22,7 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-18: tutorial notebook `notebooks/novartis-breastcancer-competition-tutorial.ipynb` (executed on synthetic fallback and on real data; not uploaded).
 
 - 2026-12-18: kernel `dalloliogm/novartis-baseline-submission` v2 pushed, run COMPLETE, submitted: public LB 0.69 (ref 60055983).
+- 2026-12-18: Kaggle-safe ensemble built (`scripts/models_safe.py`, `scripts/ensemble_cv.py`), kernel `dalloliogm/novartis-survival-ensemble` v1 submitted: public LB 0.70 (ref 60056535).
 
 ## Questions
 
