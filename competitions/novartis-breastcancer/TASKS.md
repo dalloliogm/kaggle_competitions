@@ -23,6 +23,7 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 
 - 2026-12-18: kernel `dalloliogm/novartis-baseline-submission` v2 pushed, run COMPLETE, submitted: public LB 0.69 (ref 60055983).
 - 2026-12-18: Kaggle-safe ensemble built (`scripts/models_safe.py`, `scripts/ensemble_cv.py`), kernel `dalloliogm/novartis-survival-ensemble` v1 submitted: public LB 0.70 (ref 60056535).
+- 2026-12-19: fixed train/test column alignment (`align_columns`); added `scripts/shift.py` (label-free test-time shift filter) and `scripts/shift_sim.py` (simulation); kernel `dalloliogm/novartis-survival-ensemble` v2 submitted (0.70, ref 60118550). PyHealth 2.2.0 reviewed: not usable here (see LEARNINGS).
 
 ## Questions
 
