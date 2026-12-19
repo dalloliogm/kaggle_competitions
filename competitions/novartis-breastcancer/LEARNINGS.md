@@ -42,8 +42,16 @@ Capture durable information learned while working on this competition. This is f
 
 - Rank-average predictions across models/seeds before writing (scale-free). Validate with `scripts/validate_submission.py`.
 
+## Shift Robustness
+
+- Rerun logs are not visible, so shift handling must be automatic and fail-safe: `shift_filter` is a no-op below 60 test patients per study (so with the 6-patient placeholder it does nothing) and never drops more than 25% of columns.
+- Registry test patients act as a free noise baseline for drift (same population as train); only features that drift for trial but not for registry are dropped.
+- In `scripts/shift_sim.py` (injected QRS/PR missingness, protocol-like visit counts, a moderate +4 kg weight shift) the models barely care: C on pseudo-trial is unchanged with or without the filter, and the manual robust set costs ~0.001. This says the pipeline is not fragile to those particular distortions, not that trial performance is good. The distortions are assumptions.
+- PyHealth 2.2.0 (reviewed 2026-12-19): has DeepCoxPH/DeepHit/survival-MDN etc. but needs torch>=2.10, polars, rdkit, transformers and its own SampleDataset pipeline; its code mapping is useless with masked MedDRA/ATC indices. Not worth installing offline; reimplement the Cox-MLP in plain torch if wanted.
+
 ## Leaderboard Notes
 
+- 2026-12-19: ensemble v2 (alignment fix + shift filter engaged on the hidden test) also **0.70**; the filter did not break anything and did not visibly help.
 - 2026-12-18: ensemble (registry CV 0.629) scored **0.70** public; XGB-Cox baseline (CV 0.616) scored 0.69. LB shows 2 decimals, so differences < 0.01 are invisible.
 - (earlier) XGB-Cox baseline (registry CV 0.616) scored **0.69** public. Top ~0.71 on day 2. Public score above local registry CV is plausible because the trial stratum and the 35% public subset differ; do not over-read it.
 - 3 submissions/day, 2 finals.
