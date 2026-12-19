@@ -71,6 +71,20 @@ def _agg_prior(df: pd.DataFrame, name: str, start: str | None, cat_cols: list[st
     return out.fillna({k: 0 for k in out.columns if k.endswith(tuple("0123456789")) or k.endswith("_n")})
 
 
+def is_count_col(c: str) -> bool:
+    """Per-category prior-therapy counts (MED_PTMEDNAM_3, RAD_RADIOLOC_2, ...): no matching row means 0, not unknown."""
+    return c.startswith(("MED_", "RAD_", "SUR_")) and c.rsplit("_", 1)[-1].isdigit()
+
+
+def align_columns(X: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
+    """Reindex to the training columns. A category column absent from this split is all-zero, not all-NaN."""
+    out = X.reindex(columns=cols)
+    for c in cols:
+        if c not in X.columns and (is_count_col(c) or c.endswith("_n")):
+            out[c] = 0.0
+    return out
+
+
 def build_features(split: str, data_dir: Path | None = None) -> pd.DataFrame:
     """Return one row per USUBJID (index) with numeric features for split in {train, test}."""
     d = Path(data_dir) if data_dir else find_data_dir()
@@ -84,7 +98,7 @@ def build_features(split: str, data_dir: Path | None = None) -> pd.DataFrame:
     parts.append(_agg_prior(pd.read_csv(d / split / "PriorSUR.csv"), "SUR", "SURGERYDAY", ["SURGERYRESIDIS"]))
     X = pd.concat(parts, axis=1).reindex(base.index).copy()
     # count-style columns: patients with no rows get 0 rather than NaN
-    for c in [c for c in X.columns if c.endswith("_n")]:
+    for c in [c for c in X.columns if c.endswith("_n") or is_count_col(c)]:
         X[c] = X[c].fillna(0)
     # simple derived features
     if {"VS_WEIGHT_last", "VS_HEIGHT_last"} <= set(X):

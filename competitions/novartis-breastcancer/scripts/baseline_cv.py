@@ -23,7 +23,7 @@ from sksurv.linear_model import CoxnetSurvivalAnalysis
 from sksurv.util import Surv
 
 sys.path.insert(0, str(Path(__file__).parent))
-from features import build_features, split_xy  # noqa: E402
+from features import align_columns, build_features, split_xy  # noqa: E402
 
 
 def models():
@@ -72,7 +72,7 @@ def main():
     print("blend    OOF C-index %.4f" % np.mean([concordance_index(t, -blend[r], e) for r in range(args.repeats)]))
 
     if args.write_submission:
-        Xte = build_features("test").reindex(columns=keep)
+        Xte = align_columns(build_features("test"), keep)
         preds = []
         for m in models().values():
             m.fit(X, y)
