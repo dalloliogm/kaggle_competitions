@@ -74,6 +74,13 @@ def _martingale(t, e):
     return e - H0
 
 
+def _deviance_resid(t, e):
+    """Cox deviance residual of the null model: a symmetrised, variance-stabilised version of the martingale residual."""
+    m = _martingale(t, e)
+    inner = -2 * (m + np.where(e == 1, e * np.log(np.clip(e - m, 1e-8, None)), 0.0))
+    return np.sign(m) * np.sqrt(np.clip(inner, 0, None))
+
+
 def lgbm_martingale(Xtr, t, e, Xva, seed=0, n_estimators=200):
     import lightgbm as lgb
     m = lgb.LGBMRegressor(n_estimators=n_estimators, learning_rate=0.03, num_leaves=8, min_child_samples=30, subsample=0.8, subsample_freq=1,
@@ -82,10 +89,12 @@ def lgbm_martingale(Xtr, t, e, Xva, seed=0, n_estimators=200):
     return m.predict(Xva)
 
 
-def et_martingale(Xtr, t, e, Xva, seed=0, n_estimators=400):
+def et_martingale(Xtr, t, e, Xva, seed=0, n_estimators=400, min_samples_leaf=90):
+    """ExtraTrees regression on the null-model Cox *deviance* residual. Tuned on registry CV (scripts/et_tune.py): deviance target and
+    leaf 90 beat martingale/leaf 40 by +0.004 paired (fresh seeds), +0.002 inside the blend; leaf 130 is worse and 180 collapses."""
     imp = SimpleImputer(strategy="median", keep_empty_features=True).fit(Xtr)
-    m = ExtraTreesRegressor(n_estimators=n_estimators, min_samples_leaf=40, max_features=0.3, n_jobs=-1, random_state=seed)
-    m.fit(imp.transform(Xtr), _martingale(t, e))
+    m = ExtraTreesRegressor(n_estimators=n_estimators, min_samples_leaf=min_samples_leaf, max_features=0.3, n_jobs=-1, random_state=seed)
+    m.fit(imp.transform(Xtr), _deviance_resid(t, e))
     return m.predict(imp.transform(Xva))
 
 

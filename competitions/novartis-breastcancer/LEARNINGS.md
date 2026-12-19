@@ -40,6 +40,7 @@ Capture durable information learned while working on this competition. This is f
 - Coxnet > RSF ~ XGBoost-Cox in first runs (0.625 vs 0.609 vs 0.616). Differences between models are small; blending gives ~+0.002 over best single.
 - Kaggle-safe zoo (robust cols): ExtraTrees on Cox **martingale residuals** (min_samples_leaf 40) 0.625 > XGB-Cox depth 2 0.621 ~ XGB-AFT 0.620 > ridge Cox 0.612 > LightGBM-on-martingale 0.605. Strong regularisation (shallow trees, big leaves, ridge) wins with 1.1k patients / ~400 noisy columns.
 - Neural survival nets (Cox MLP, DeepHit) are clearly weaker than trees/ridge here (0.604-0.607 vs 0.619-0.629) and overfit fast: 100-250 epochs gave 0.58-0.59, 20-40 epochs with dropout .5 / wd .1 gave ~0.605. Adding them to the rank blend lowers it (-0.002 to -0.004). Fewer, more regularised members beat more members.
+- ExtraTrees-on-residuals: deviance residual beats martingale (+0.002 at equal leaf), and strong leaf regularisation matters (leaf 25: -0.003, 40: base, 90: +0.004, 130: +0.001, 180: collapse because ~900 training rows). Bootstrap/RandomForest hurt (-0.013 to -0.018): ET with all rows and random thresholds is the right smoother here.
 - XGBoost `survival:aft` needs `base_score=log(median time)`; with the default it scored 0.56 instead of 0.62.
 - Blends of 2-4 of these models land at 0.628-0.629; subset differences are noise. Don't pick the "best subset" from the same OOF.
 
