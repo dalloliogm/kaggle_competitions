@@ -28,7 +28,21 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | 60055983 | `dalloliogm/novartis-baseline-submission` v2 | XGB-Cox x3 seeds, rank-avg | 0.69 | COMPLETE |
 | 2026-12-18 | 60056535 | `dalloliogm/novartis-survival-ensemble` v1 | 4-model rank-avg ensemble, robust features | 0.70 | COMPLETE |
+| 2026-12-19 | 60121844 | `dalloliogm/novartis-survival-ensemble` v3 | v2 + pruned HLG/SOC families (188 cols) | 0.70 | COMPLETE (2 of 3 slots used on 12-19) |
 | 2026-12-19 | 60118550 | `dalloliogm/novartis-survival-ensemble` v2 | v1 + `align_columns` fix + test-time shift filter (engages on hidden test) | 0.70 | COMPLETE, ran without error on hidden test (1 of 3 slots used on 12-19) |
+
+## Registry feature experiments (2026-12-19, `scripts/feature_cv.py`, blend of ridge-Cox/XGB-Cox/XGB-AFT/ET-martingale, robust cols)
+
+| Variant | Cols | Blend C (4x5-fold) | Paired 10x5-fold vs V0 |
+| --- | --- | --- | --- |
+| V0 current base | 379 | 0.6277 | - |
+| V1 minus HLG (133 sparse MedDRA HLG counts) | 246 | 0.6280 | not run |
+| **V2 minus HLG and SOC (191 sparse MedDRA cols)** | **188** | **0.6298** | **+0.0019 +- 0.0007** |
+| V3 V2 + 56 new "extras" (trajectory slope/AUC, treatment-free interval, prior-therapy timing, dx history, QoL composite) | 244 | 0.6296 | +0.0015 +- 0.0003 (same as V2) |
+| V4 base + extras | 435 | 0.6280 | not run |
+| V6 extras + 8 core clinical cols only | 64 | 0.6136 | much worse alone |
+
+Outcome: shipped V2 (kernel v3). The clinically motivated extras (`build_features(..., extras=True)`) gave no measurable gain on top of what the base aggregates already carry; kept in the repo, off by default.
 
 ## Shift robustness
 

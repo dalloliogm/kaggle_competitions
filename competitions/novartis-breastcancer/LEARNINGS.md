@@ -31,6 +31,10 @@ Capture durable information learned while working on this competition. This is f
 - Aggregating the 8 tables (first/last/mean/min/max/delta/baseline + counts) lifts registry C from ~0.57 (clinical-only) to ~0.62.
 - Dropping the QoL, ECG or vitals table groups wholesale did not change XGB-Cox CV by more than seed noise (local registry data).
 
+- **Where the signal is (univariate C, registry):** prior-therapy timing (`MED_latest_start` 0.613, `MED_earliest_start` 0.603, `RAD_*_start` 0.585), metastatic site `METALOC4` 0.567, number of prior regimens `MED_n` 0.556, age group, systolic BP, QoL functioning/global (0.54-0.46), ECOG max/last 0.54. Higher (more recent) prior-therapy start day means higher risk (short treatment-free interval).
+- **Where it is not:** the 133 `*HLG_*` and 58 `*SOC_*` MedDRA count columns are ~1-2% non-zero with |C-0.5| <= 0.033 each; 219 of 379 columns have |C-0.5| < 0.01. Count totals (`SAECOUNT`, `CTCCOUNT`, `MHCOUNT`, `CMCOUNT`) are ~0.50-0.52. Dropping the MedDRA family columns is a small paired gain (+0.002), mostly for the linear model (ridge 0.612 -> 0.618).
+- Trajectory slope/AUC, treatment-free interval, time-since-diagnosis, ECOG worsening flags etc. were added (`build_extra`) and did not move CV: registry CV seems saturated near 0.63 with these model classes and ~1.1k patients (paired noise se ~0.0005, run-to-run sd ~0.003).
+
 ## Models
 
 - Coxnet > RSF ~ XGBoost-Cox in first runs (0.625 vs 0.609 vs 0.616). Differences between models are small; blending gives ~+0.002 over best single.
