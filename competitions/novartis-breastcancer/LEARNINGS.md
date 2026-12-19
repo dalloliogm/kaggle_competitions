@@ -25,6 +25,9 @@ Capture durable information learned while working on this competition. This is f
 
 ## Features
 
+- **Column-alignment bug (fixed 2026-12-19):** per-category prior-therapy counts (`MED_PTMEDNAM_4`, `RAD_RADIOLOC_3`, ...) exist only if the category occurs in that split, and patients with no row in a prior table got NaN instead of 0. `reindex(columns=keep)` would have turned a missing category into all-NaN on the hidden test. Use `align_columns()`; counts now fill with 0. CV unchanged (4-model blend 0.6277). The Kaggle kernel `novartis-survival-ensemble` v1 predates this fix; v2 should be pushed before the final selection.
+- Placeholder trial patients (3): only `QRSINTERV`/`PRINTERV` aggregates are fully missing where train is mostly observed; `THERAPY5`, `CMATC_2`, `CMATC_3` are non-zero where train is constant; essentially no other out-of-range values (placeholder set is too small to say more).
+
 - Aggregating the 8 tables (first/last/mean/min/max/delta/baseline + counts) lifts registry C from ~0.57 (clinical-only) to ~0.62.
 - Dropping the QoL, ECG or vitals table groups wholesale did not change XGB-Cox CV by more than seed noise (local registry data).
 
