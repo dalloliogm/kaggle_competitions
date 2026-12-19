@@ -26,6 +26,7 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-19: fixed train/test column alignment (`align_columns`); added `scripts/shift.py` (label-free test-time shift filter) and `scripts/shift_sim.py` (simulation); kernel `dalloliogm/novartis-survival-ensemble` v2 submitted (0.70, ref 60118550). PyHealth 2.2.0 reviewed: not usable here (see LEARNINGS).
 - 2026-12-19: registry feature study (`scripts/feature_cv.py`, `build_extra`): pruning sparse HLG/SOC columns +0.002; new clinical extras no gain. Kernel v3 (188 cols) submitted, public 0.70 (ref 60121844).
 - 2026-12-19: per-study quantile alignment (`scripts/normalize.py`, `scripts/norm_sim.py`) added; full pipeline verified end to end on a 446-patient fake hidden test; kernel v4 submitted, public 0.70 (ref 60122972).
+- 2026-12-19: tried PyHealth-derived torch nets (Cox MLP, DeepHit single-risk): 0.604-0.607 alone, hurt the blend; see `references/pyhealth-reuse.md`. Not shipped.
 
 ## Questions
 

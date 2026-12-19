@@ -52,6 +52,7 @@ Outcome: shipped V2 (kernel v3). The clinically motivated extras (`build_feature
 | 2026-12-19 | Manual robust feature set (`robust_columns`: drop QRS/PR + visit count/day features) | No registry CV loss (0.6244 vs 0.6239) | Keep |
 | 2026-12-19 | Label-free test-time filter `scripts/shift.py::shift_filter`: drop features whose trial-vs-train drift >= 0.5 while registry-test-vs-train drift <= 0.25 (needs >= 60 test patients per study, drops <= 25% of cols) | `scripts/shift_sim.py` (8 random splits, injected shifts): caught 83% (24 of 29) of injected severe columns, 0 false drops, moderate WEIGHT shift untouched; C: trial/all 0.6220, trial/filter 0.6222, trial/robust 0.6209, i.e. neutral | Cheap insurance; payoff on real trial patients unknown. LB v2 0.70 = v1 (2-decimal resolution) |
 | 2026-12-19 | Per-study quantile alignment `scripts/normalize.py::quantile_align` (map each continuous test feature, within its STUDYTYPE group, onto train quantiles; groups < 60, NaN, low-cardinality cols untouched) | `scripts/norm_sim.py`: no shift: +0.0006 +- 0.0009 (free). Strong affine shift (all feats +-1 sd, scale 0.5-2): ridge-Cox 0.6136 -> 0.6211 (clean 0.6205), XGB-Cox 0.6134 -> 0.6192 (clean 0.6204), ET unaffected; mild shift (30% feats, 0.5 sd): no effect (pred Spearman 0.97-1.0). End-to-end fake hidden test (446 pts): C 0.622 | Adopted in kernel v4 (cheap insurance for monotone study effects); cannot repair non-monotone/interaction differences |
+| 2026-12-19 | Neural survival nets in plain torch (`scripts/models_torch.py`, adapted from PyHealth 2.2.0, MIT): `deep_cox` (Cox-loss MLP) and `deephit_sr` (single-risk DeepHit) | 4x5-fold CV: deep_cox 0.607, deephit_sr 0.604 (untuned/long-training 0.58-0.59). Blend with current 4: -0.0019 / -0.0022 / -0.0041 (paired, se ~0.0005) | Hurt the equal-weight blend; not shipped. Revisit only with a much better regularised/ensembled net (see references/pyhealth-reuse.md) |
 
 ## Backlog
 
@@ -59,7 +60,6 @@ Outcome: shipped V2 (kernel v3). The clinically motivated extras (`build_feature
 | --- | --- | --- | --- | --- |
 | ~~Study-robust feature set~~ (done) and ~~label-free shift filter~~ (done 12-19) | Half the score is the trial stratum | Neutral in simulation | Low | Done |
 | Importance weighting / pseudo-labelling with the unlabeled test cohort | Only lever that touches trial patients | Unknown | Medium | Medium |
-| DeepCoxPH-style MLP in plain torch as a 5th ensemble member | Diversity (PyHealth `DeepCoxPH` idea, not the library) | Small | Medium | Low |
 | SOC-level aggregation instead of HLG sparse columns | Reduce noise (~170 sparse columns) | Small-medium | Low | Medium |
 | Ensemble of diverse survival models, rank-averaged | Reliable C-index gain | +0.005-0.015 | Low | High |
 | Pairwise ranking objective | Optimises C directly | Unknown | Medium | Medium |
