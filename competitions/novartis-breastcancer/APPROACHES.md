@@ -28,6 +28,7 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | 60055983 | `dalloliogm/novartis-baseline-submission` v2 | XGB-Cox x3 seeds, rank-avg | 0.69 | COMPLETE |
 | 2026-12-18 | 60056535 | `dalloliogm/novartis-survival-ensemble` v1 | 4-model rank-avg ensemble, robust features | 0.70 | COMPLETE |
+| 2026-12-19 | 60122972 | `dalloliogm/novartis-survival-ensemble` v4 | v3 + per-study quantile alignment of test features | 0.70 | COMPLETE, ran on hidden test (3 of 3 slots used on 12-19) |
 | 2026-12-19 | 60121844 | `dalloliogm/novartis-survival-ensemble` v3 | v2 + pruned HLG/SOC families (188 cols) | 0.70 | COMPLETE (2 of 3 slots used on 12-19) |
 | 2026-12-19 | 60118550 | `dalloliogm/novartis-survival-ensemble` v2 | v1 + `align_columns` fix + test-time shift filter (engages on hidden test) | 0.70 | COMPLETE, ran without error on hidden test (1 of 3 slots used on 12-19) |
 
@@ -50,13 +51,13 @@ Outcome: shipped V2 (kernel v3). The clinically motivated extras (`build_feature
 | --- | --- | --- | --- |
 | 2026-12-19 | Manual robust feature set (`robust_columns`: drop QRS/PR + visit count/day features) | No registry CV loss (0.6244 vs 0.6239) | Keep |
 | 2026-12-19 | Label-free test-time filter `scripts/shift.py::shift_filter`: drop features whose trial-vs-train drift >= 0.5 while registry-test-vs-train drift <= 0.25 (needs >= 60 test patients per study, drops <= 25% of cols) | `scripts/shift_sim.py` (8 random splits, injected shifts): caught 83% (24 of 29) of injected severe columns, 0 false drops, moderate WEIGHT shift untouched; C: trial/all 0.6220, trial/filter 0.6222, trial/robust 0.6209, i.e. neutral | Cheap insurance; payoff on real trial patients unknown. LB v2 0.70 = v1 (2-decimal resolution) |
+| 2026-12-19 | Per-study quantile alignment `scripts/normalize.py::quantile_align` (map each continuous test feature, within its STUDYTYPE group, onto train quantiles; groups < 60, NaN, low-cardinality cols untouched) | `scripts/norm_sim.py`: no shift: +0.0006 +- 0.0009 (free). Strong affine shift (all feats +-1 sd, scale 0.5-2): ridge-Cox 0.6136 -> 0.6211 (clean 0.6205), XGB-Cox 0.6134 -> 0.6192 (clean 0.6204), ET unaffected; mild shift (30% feats, 0.5 sd): no effect (pred Spearman 0.97-1.0). End-to-end fake hidden test (446 pts): C 0.622 | Adopted in kernel v4 (cheap insurance for monotone study effects); cannot repair non-monotone/interaction differences |
 
 ## Backlog
 
 | Idea | Rationale | Expected impact | Cost | Priority |
 | --- | --- | --- | --- | --- |
 | ~~Study-robust feature set~~ (done) and ~~label-free shift filter~~ (done 12-19) | Half the score is the trial stratum | Neutral in simulation | Low | Done |
-| Per-domain rank-normalisation of features at predict time (z-score within STUDYTYPE) | C is computed within stratum, so level shifts between studies are irrelevant; may align trial inputs with what models saw | Unknown; cannot validate without trial labels | Low | Medium |
 | Importance weighting / pseudo-labelling with the unlabeled test cohort | Only lever that touches trial patients | Unknown | Medium | Medium |
 | DeepCoxPH-style MLP in plain torch as a 5th ensemble member | Diversity (PyHealth `DeepCoxPH` idea, not the library) | Small | Medium | Low |
 | SOC-level aggregation instead of HLG sparse columns | Reduce noise (~170 sparse columns) | Small-medium | Low | Medium |
