@@ -56,6 +56,6 @@ Featured competition, $50,000 prize pool (1st $12k ... 7 prizes). Winner license
 
 ## Current Baseline
 
-- Local CV (registry OOF): Kaggle-safe 4-model ensemble 0.6286 (`scripts/ensemble_cv.py`); local-only Coxnet+RSF blend 0.627 (`scripts/baseline_cv.py`, needs scikit-survival); XGBoost-Cox 0.616.
+- Local CV (registry OOF): Kaggle-safe 4-model ensemble 0.6297 on the pruned 188-col set (0.6286 before pruning) (`scripts/ensemble_cv.py`); local-only Coxnet+RSF blend 0.627 (`scripts/baseline_cv.py`, needs scikit-survival); XGBoost-Cox 0.616.
 - Public LB: **0.70** (ensemble v1 ref 60056535 and v2 ref 60118550; baseline 0.69; top of board ~0.71)
-- Notebook/kernel: `dalloliogm/novartis-survival-ensemble` v2 (private), source `notebooks/novartis-survival-ensemble.ipynb` + `.kernel-metadata.json` (embeds `scripts/features.py` + `scripts/shift.py` + `scripts/models_safe.py`; regenerate the notebook if those change). Tutorial notebook `notebooks/novartis-breastcancer-competition-tutorial.ipynb` is local only.
+- Notebook/kernel: `dalloliogm/novartis-survival-ensemble` v3 (private), source `notebooks/novartis-survival-ensemble.ipynb` + `.kernel-metadata.json` (embeds `scripts/features.py` + `scripts/shift.py` + `scripts/models_safe.py`; regenerate the notebook if those change). Tutorial notebook `notebooks/novartis-breastcancer-competition-tutorial.ipynb` is local only.
