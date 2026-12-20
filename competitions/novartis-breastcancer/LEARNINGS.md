@@ -56,6 +56,7 @@ Capture durable information learned while working on this competition. This is f
 - Within-stratum C is robust to mild monotone study effects: a 0.5 sd shift on 30% of features barely moves predictions (Spearman 0.97-1.0). Only a harsh shift (all features, +-1 sd, scale 0.5-2) hurts, and then mainly ridge-Cox and XGB-Cox (-0.007); ExtraTrees-on-martingale is insensitive. Quantile alignment within each study recovers the loss and costs nothing when there is no shift.
 - A fake hidden-size test built from held-out train patients (446 patients, half labelled STUDYTYPE=1) is the only way to exercise the engaged rerun path locally (filter + alignment + submission asserts): copy the notebook next to a fake `data/` dir (see APPROACHES). Result C 0.622 per fake study.
 - PyHealth 2.2.0 (reviewed 2026-12-19): has DeepCoxPH/DeepHit/survival-MDN etc. but needs torch>=2.10, polars, rdkit, transformers and its own SampleDataset pipeline; its code mapping is useless with masked MedDRA/ATC indices. Not worth installing offline; reimplement the Cox-MLP in plain torch if wanted.
+- PyHealth native pipeline (2026-12-20, `notebooks/novartis-pyhealth-exploration.ipynb`, installs PyHealth with Internet on): the event-table/`get_events(start,end)`/`set_task(split=SubjectSplit)` workflow fits this data well, but its nets score 0.577-0.579 registry-CV vs 0.612 for XGBoost Cox on the same 206 simple features. Beware: iterating a `SampleDataset` after a shuffled DataLoader gives a new permutation each pass - read features and labels in a single pass.
 
 ## Leaderboard Notes
 

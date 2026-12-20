@@ -33,5 +33,24 @@ dropout/weight decay gave ~0.605). They are weaker than trees/linear Cox and *hu
   The Cox loss and `concordance_index` are pure functions and would be easier to reuse from a light module (e.g. `pyhealth.metrics.survival` already is).
 - No sklearn-style tabular wrapper (`fit(X, time, event)` / `predict_risk(X)`) for DeepCoxPH/DeepHit; per docstring `DeepCoxPH(None, input_dim=...)`
   accepts raw tensors but expects finite inputs (no NaN handling), while the DeepHit/NeuralFineGray `missing_mask` embedding idea is not available for Cox.
-- No validation-based early stopping in the model API; for small tabular cohorts the epoch count dominates generalisation (see above).
+- (Corrected 2026-12-20) The model API itself has no early stopping, but the PyHealth `Trainer` does: `train(..., monitor="loss", monitor_criterion="min", patience=N)`. The native-pipeline notebook below uses it; it matched the best fixed epoch count (0.593 vs 0.592 at 80 epochs, 3 folds).
 - DeepHit is built around the competing-risks grid and `CompetingRisksPreprocessor` units; a single-risk, quantile-binned convenience path would be handy.
+
+## Native PyHealth pipeline (2026-12-20): `notebooks/novartis-pyhealth-exploration.ipynb`
+Unlike the plain-torch ports above, this notebook installs PyHealth 2.2.0 (Internet on) and uses it end to end: a YAML `BaseDataset`
+(static `clinical` table + timestamped `vs/ecog/ecg/qs1/qs2` event tables, day offsets mapped to `2000-01-01 + d`), a `BaseTask` using
+`patient.get_events(table, start=, end=)` for the 99-day window, `set_task(split=SubjectSplit(...))` (processors fit on training patients),
+`Trainer` with validation early stopping, and `pyhealth.metrics.survival` (`concordance_index`, `cumulative_dynamic_auc`).
+Registry CV (2 x 5 folds, 206 simple features, ~900 train patients/fold; this is NOT our tuned feature set):
+
+| Model | C |
+| --- | --- |
+| XGBoost `survival:cox` (reference) | 0.6119 |
+| PyHealth DeepCoxPH / DeepHit / SurvivalMDN | 0.5788 / 0.5784 / 0.5769 |
+| blend of the 3 PyHealth nets | 0.5863 |
+| blend of 3 PyHealth nets + XGBoost | 0.6000 |
+
+Paired vs XGBoost: nets -0.033 to -0.035 (se 0.004-0.010); adding them to XGBoost -0.012 (se 0.005). Same conclusion as the ported nets: not competitive.
+Gotchas found: after a shuffled DataLoader has been iterated, every new pass over a `SampleDataset` is a new permutation (read all fields in ONE pass or features/labels
+decouple); each model reads different label keys/units (`time` vs `duration`); Trainer is very verbose (`TQDM_DISABLE=1` + logger levels).
+Not tested: installing PyHealth offline inside a code-competition rerun (torch pin >= 2.10 may not match the Kaggle image).
