@@ -52,5 +52,5 @@ Registry CV (2 x 5 folds, 206 simple features, ~900 train patients/fold; this is
 
 Paired vs XGBoost: nets -0.033 to -0.035 (se 0.004-0.010); adding them to XGBoost -0.012 (se 0.005). Same conclusion as the ported nets: not competitive.
 Gotchas found: after a shuffled DataLoader has been iterated, every new pass over a `SampleDataset` is a new permutation (read all fields in ONE pass or features/labels
-decouple); each model reads different label keys/units (`time` vs `duration`); Trainer is very verbose (`TQDM_DISABLE=1` + logger levels).
+decouple); each model reads different label keys/units (`time` vs `duration`); Trainer is very verbose and, in a notebook, every tqdm bar becomes a widget (first Kaggle run saved a 72 MB notebook; fixed by forcing `disable=True` on the tqdm classes, `TQDM_DISABLE=1` is not enough). Write the working CSV copies outside `/kaggle/working`, or the kernel output republishes competition data.
 Not tested: installing PyHealth offline inside a code-competition rerun (torch pin >= 2.10 may not match the Kaggle image).
