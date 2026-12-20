@@ -19,6 +19,13 @@ Competition-specific instructions for `competitions/novartis-breastcancer`.
 - Put local submissions or downloaded outputs under `submissions/`; do not commit generated submission files unless explicitly requested.
 - When running on Kaggle from this repository, prefer `../../scripts/kaggle_push_notebook.sh`, `../../scripts/kaggle_status.sh`, and `../../scripts/kaggle_output.sh`.
 
+## Git Workflow (set by the user, 2026-12-20)
+
+- Work and commit directly on `main`; no long-lived branches.
+- Commit **as the user** (author `Giovanni Dall'Olio <dalloliogm@gmail.com>`; set repo-local `user.name`/`user.email`, never edit global config) and keep the `Co-Authored-By: Claude ...` trailer.
+- If a PR is ever used, merge it with a **merge commit or rebase, never squash** (squash replaces the commit authors and collapses history).
+- Do not rewrite already-pushed history (earlier commits authored by `Claude <noreply@anthropic.com>` stay as they are).
+
 ## Competition Constraints
 
 - External data: allowed if public/reasonable; pretrained models allowed. Max 3 submissions/day, 2 finals, team <= 5.
