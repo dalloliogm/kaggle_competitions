@@ -27,7 +27,7 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-19: registry feature study (`scripts/feature_cv.py`, `build_extra`): pruning sparse HLG/SOC columns +0.002; new clinical extras no gain. Kernel v3 (188 cols) submitted, public 0.70 (ref 60121844).
 - 2026-12-19: per-study quantile alignment (`scripts/normalize.py`, `scripts/norm_sim.py`) added; full pipeline verified end to end on a 446-patient fake hidden test; kernel v4 submitted, public 0.70 (ref 60122972).
 - 2026-12-19: tried PyHealth-derived torch nets (Cox MLP, DeepHit single-risk): 0.604-0.607 alone, hurt the blend; see `references/pyhealth-reuse.md`. Not shipped.
-- 2026-12-19: ExtraTrees tuned (deviance residual target, leaf 90): +0.004 alone / +0.002 in blend on fresh CV seeds. Kernel v5 pushed and verified on Kaggle (blend CV 0.6312, output valid) but **not yet submitted** (3/3 slots used on 12-19): submit v5 next window.
+- 2026-12-19: ExtraTrees tuned (deviance residual target, leaf 90): +0.004 alone / +0.002 in blend on fresh CV seeds. Kernel v5 pushed and verified on Kaggle (blend CV 0.6312, output valid) but submitted 2026-12-20: public 0.70 (ref 60137710), same as v1-v4 at the 2-decimal display.
 
 ## Questions
 

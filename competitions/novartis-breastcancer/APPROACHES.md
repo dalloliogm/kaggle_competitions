@@ -28,6 +28,7 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | 60055983 | `dalloliogm/novartis-baseline-submission` v2 | XGB-Cox x3 seeds, rank-avg | 0.69 | COMPLETE |
 | 2026-12-18 | 60056535 | `dalloliogm/novartis-survival-ensemble` v1 | 4-model rank-avg ensemble, robust features | 0.70 | COMPLETE |
+| 2026-12-20 | 60137710 | `dalloliogm/novartis-survival-ensemble` v5 | v4 + tuned ExtraTrees (deviance residual, leaf 90) | 0.70 | COMPLETE (1 of 3 slots on 12-20) |
 | 2026-12-19 | 60122972 | `dalloliogm/novartis-survival-ensemble` v4 | v3 + per-study quantile alignment of test features | 0.70 | COMPLETE, ran on hidden test (3 of 3 slots used on 12-19) |
 | 2026-12-19 | 60121844 | `dalloliogm/novartis-survival-ensemble` v3 | v2 + pruned HLG/SOC families (188 cols) | 0.70 | COMPLETE (2 of 3 slots used on 12-19) |
 | 2026-12-19 | 60118550 | `dalloliogm/novartis-survival-ensemble` v2 | v1 + `align_columns` fix + test-time shift filter (engages on hidden test) | 0.70 | COMPLETE, ran without error on hidden test (1 of 3 slots used on 12-19) |
