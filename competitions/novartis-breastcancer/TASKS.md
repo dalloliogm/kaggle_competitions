@@ -37,3 +37,4 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-20: built `notebooks/novartis-pyhealth-exploration.ipynb` (native PyHealth 2.2.0 dataset/task/Trainer/metrics + DeepCoxPH/DeepHit/SurvivalMDN vs XGBoost Cox); pushed as private kernel `dalloliogm/novartis-pyhealth-exploration` (Internet on) for the user to publish.
 - 2026-12-22: family ablation found ECG/QS aggregates are noise (+0.010 C when dropped); built the hedge ensemble (95 cols via `features.hedge_columns`, shift filter on, quantile alignment off): `notebooks/novartis-hedge-ensemble.ipynb`, kernel `dalloliogm/novartis-hedge-ensemble`.
 - 2026-12-22: pairwise-ranking models (rank_linear, rank_xgb) match Cox singles and add nothing to the blend; not shipped (see APPROACHES.md Tried).
+- 2026-12-22: hedge submission 60272365 scored 0.69 public (v5: 0.70); registry CV did not transfer. Keep v5 as the primary candidate.
