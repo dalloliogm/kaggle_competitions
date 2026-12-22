@@ -21,6 +21,7 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | 2026-12-18 | Blends (rank-avg): all 5 models 0.624; best 2-4 model subsets 0.628-0.629 (differences within noise) | ensemble_cv | 0.6244-0.6287 | - | Shipped 4-model blend without LightGBM | Diversity gain only ~+0.003-0.008 over best single |
 | 2026-12-18 | Robust vs all features (drop QRS/PR + visit-count/day features) | ensemble_cv | no CV loss (0.6244 vs 0.6239 blend) | - | Adopted robust set: free insurance for trial patients | Test on LB trial stratum is impossible; keep |
 | 2026-12-18 | Ablations on XGB-Cox (3 repeats): drop QoL / ECG / VS tables | tutorial notebook | +0.0035 / +0.0042 / -0.0007 vs full | - | Within ~1-2 seed sd: table groups barely matter | Revisit with better aggregates |
+| 2026-12-22 | Pairwise-ranking models (`scripts/models_rank.py`, `scripts/rank_cv.py`): logistic surrogate of C over comparable pairs; `rank_linear` (L-BFGS, optional IPCW pair weights) and `rank_xgb` (XGBoost custom pairwise objective) | 95-col hedge set, 4 fresh-seed 5-fold repeats: rank_linear best at l2=0.4 -> 0.6275 (= cox_ridge 0.6272; l2 .005/.02/.1/1.5/6 -> .613/.619/.624/.624/.618); rank_xgb 0.6307 (= cox_xgb 0.6311, ~60x slower: 150 s vs 2 s); IPCW weights +0.002 for linear at l2=.02, none for XGB. Blend with the 4 models (0.6380): rank_linear -0.0005 +- 0.0003, rank_xgb +0.0000 +- 0.0008 | Same information as Cox partial likelihood; adds no diversity | Not shipped; do not revisit unless the loss changes materially (e.g. time-dependent AUC at a horizon) |
 
 ## Submissions
 
@@ -65,7 +66,7 @@ Outcome: shipped V2 (kernel v3). The clinically motivated extras (`build_feature
 | Importance weighting / pseudo-labelling with the unlabeled test cohort | Only lever that touches trial patients | Unknown | Medium | Medium |
 | SOC-level aggregation instead of HLG sparse columns | Reduce noise (~170 sparse columns) | Small-medium | Low | Medium |
 | Ensemble of diverse survival models, rank-averaged | Reliable C-index gain | +0.005-0.015 | Low | High |
-| Pairwise ranking objective | Optimises C directly | Unknown | Medium | Medium |
+| ~~Pairwise ranking objective~~ (done 12-22, no gain; see Tried) | Optimises C directly | None measured | Medium | Done |
 | Sequence/set encoder for VS/ECOG/QS tables | Use full time series | Uncertain with 1.1k patients | High | Low |
 
 ## Abandoned
