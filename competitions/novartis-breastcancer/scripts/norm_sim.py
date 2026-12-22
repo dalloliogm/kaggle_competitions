@@ -16,7 +16,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
 from ensemble_cv import harrell_c, rk  # noqa: E402
-from features import build_features, prune_sparse_families, robust_columns, split_xy  # noqa: E402
+from features import build_features, hedge_columns, prune_sparse_families, robust_columns, split_xy  # noqa: E402
 from models_safe import MODELS  # noqa: E402
 from normalize import quantile_align  # noqa: E402
 
@@ -37,9 +37,10 @@ def score(models, Xtr, ttr, etr, Xv, ev, tv):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--reps", type=int, default=8); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--reps", type=int, default=8); ap.add_argument("--hedge", action="store_true", help="use the hedge feature set"); args = ap.parse_args()
     X, e, t = split_xy(build_features("train"))
-    X = X[prune_sparse_families(robust_columns([c for c in X.columns if X[c].nunique(dropna=True) > 1 and c != "STUDYTYPE"]))]
+    cols = prune_sparse_families(robust_columns([c for c in X.columns if X[c].nunique(dropna=True) > 1 and c != "STUDYTYPE"]))
+    X = X[hedge_columns(cols) if args.hedge else cols]
     use = ["cox_ridge", "cox_xgb", "et_mart"]
     arms = ["clean/raw", "clean/norm", "shift/raw", "shift/norm"]; res = {a: [] for a in arms}
     for rep in range(args.reps):

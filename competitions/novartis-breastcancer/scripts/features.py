@@ -202,6 +202,19 @@ def prune_sparse_families(cols):
     return [c for c in cols if "HLG" not in c and not ("SOC_" in c and "n_distinct" not in c)]
 
 
+def hedge_columns(cols):
+    """Hedge feature set (95 of the 188 shipped columns): baseline disease/demographics, prior-treatment history, vitals and ECOG only.
+
+    Dropped: (1) families whose values depend on *how a study records/reports* rather than on the patient - concomitant-medication
+    ATC flags (CMATC_*), medication/history/adverse-event counts (CMCOUNT, MHCOUNT, SAECOUNT, CTCCOUNT, SAE_per_CTC), the ribociclib
+    adverse-event action flag (AEACNRIB) and the treatment-arm flags (THERAPY*); (2) the ECG and questionnaire (QS1/QS2) aggregates,
+    which are noise for registry PFS: dropping them gains +0.0102 +- 0.0009 blend C (paired, 6 fresh-seed 5-fold repeats,
+    scripts/family_ablation.py) and removes the features most exposed to trial/registry measurement differences.
+    """
+    exact = {"CMCOUNT", "MHCOUNT", "SAECOUNT", "CTCCOUNT", "SAE_per_CTC", "AEACNRIB"}
+    return [c for c in cols if c not in exact and not c.startswith(("CMATC_", "THERAPY", "ECG_", "QS1_", "QS2_"))]
+
+
 TARGETS = ["PROGRESS", "PROGRESSDAY"]
 
 
