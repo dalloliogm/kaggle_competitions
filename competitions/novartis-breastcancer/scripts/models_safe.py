@@ -23,39 +23,42 @@ def _prep(Xtr, Xva, clip=5.0):
     return tf(Xtr), tf(Xva)
 
 
-def cox_ridge(Xtr, t, e, Xva, seed=0, l2=1000.0):
-    """Cox partial likelihood (Breslow) with L2 penalty, solved by L-BFGS. l2 is on the summed (not mean) log-likelihood."""
+def cox_ridge(Xtr, t, e, Xva, seed=0, l2=1000.0, w=None):
+    """Cox partial likelihood (Breslow) with L2 penalty, solved by L-BFGS. l2 is on the summed (not mean) log-likelihood.
+    Optional per-patient weights w (e.g. importance weights): weighted partial likelihood, identical to the unweighted fit when w is None."""
     Z, Zv = _prep(Xtr, Xva)
+    w = np.ones(len(t)) if w is None else np.asarray(w, float)
     order = np.argsort(-t, kind="stable")          # descending time -> cumulative sums give risk sets
-    Zo, eo, to = Z[order], e[order].astype(float), t[order]
+    Zo, eo, to, wo = Z[order], e[order].astype(float), t[order], w[order]
     # Breslow ties: risk set of i = all j with t_j >= t_i -> use last index of each tie group
     last = np.searchsorted(-to, -to, side="right") - 1
 
     def fg(b):
         eta = Zo @ b
-        w = np.exp(eta - eta.max())
-        cw = np.cumsum(w)[last]
-        cwz = np.cumsum(w[:, None] * Zo, axis=0)[last]
-        ll = np.sum(eo * (eta - eta.max() - np.log(cw)))
-        g = Zo.T @ eo - (eo[:, None] * cwz / cw[:, None]).sum(0)
+        r = wo * np.exp(eta - eta.max())
+        cw = np.cumsum(r)[last]
+        cwz = np.cumsum(r[:, None] * Zo, axis=0)[last]
+        we = wo * eo
+        ll = np.sum(we * (eta - eta.max() - np.log(cw)))
+        g = Zo.T @ we - (we[:, None] * cwz / cw[:, None]).sum(0)
         return -ll + 0.5 * l2 * b @ b, -g + l2 * b
 
     res = minimize(fg, np.zeros(Z.shape[1]), jac=True, method="L-BFGS-B", options={"maxiter": 300})
     return Zv @ res.x
 
 
-def cox_xgb(Xtr, t, e, Xva, seed=0, n_estimators=200, max_depth=2):
+def cox_xgb(Xtr, t, e, Xva, seed=0, n_estimators=200, max_depth=2, w=None):
     import xgboost as xgb
     m = xgb.XGBRegressor(objective="survival:cox", n_estimators=n_estimators, learning_rate=0.03, max_depth=max_depth, subsample=0.8,
                          colsample_bytree=0.5, min_child_weight=10, reg_lambda=5.0, random_state=seed, n_jobs=-1)
-    m.fit(Xtr, np.where(e == 1, t, -t))
+    m.fit(Xtr, np.where(e == 1, t, -t), sample_weight=w)
     return np.log(m.predict(Xva) + 1e-12)
 
 
-def aft_xgb(Xtr, t, e, Xva, seed=0, n_estimators=300, sigma=1.0):
+def aft_xgb(Xtr, t, e, Xva, seed=0, n_estimators=300, sigma=1.0, w=None):
     """XGBoost Weibull-style AFT (extreme-value noise) with interval-censored labels; returns -predicted log time."""
     import xgboost as xgb
-    dtr = xgb.DMatrix(Xtr)
+    dtr = xgb.DMatrix(Xtr, weight=w)
     dtr.set_float_info("label_lower_bound", t.astype(float))
     dtr.set_float_info("label_upper_bound", np.where(e == 1, t, np.inf).astype(float))
     p = dict(objective="survival:aft", eval_metric="aft-nloglik", aft_loss_distribution="extreme", aft_loss_distribution_scale=sigma,
@@ -89,12 +92,12 @@ def lgbm_martingale(Xtr, t, e, Xva, seed=0, n_estimators=200):
     return m.predict(Xva)
 
 
-def et_martingale(Xtr, t, e, Xva, seed=0, n_estimators=400, min_samples_leaf=90):
+def et_martingale(Xtr, t, e, Xva, seed=0, n_estimators=400, min_samples_leaf=90, w=None):
     """ExtraTrees regression on the null-model Cox *deviance* residual. Tuned on registry CV (scripts/et_tune.py): deviance target and
     leaf 90 beat martingale/leaf 40 by +0.004 paired (fresh seeds), +0.002 inside the blend; leaf 130 is worse and 180 collapses."""
     imp = SimpleImputer(strategy="median", keep_empty_features=True).fit(Xtr)
     m = ExtraTreesRegressor(n_estimators=n_estimators, min_samples_leaf=min_samples_leaf, max_features=0.3, n_jobs=-1, random_state=seed)
-    m.fit(imp.transform(Xtr), _deviance_resid(t, e))
+    m.fit(imp.transform(Xtr), _deviance_resid(t, e), sample_weight=w)
     return m.predict(imp.transform(Xva))
 
 

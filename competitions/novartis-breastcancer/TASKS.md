@@ -38,3 +38,4 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-22: family ablation found ECG/QS aggregates are noise (+0.010 C when dropped); built the hedge ensemble (95 cols via `features.hedge_columns`, shift filter on, quantile alignment off): `notebooks/novartis-hedge-ensemble.ipynb`, kernel `dalloliogm/novartis-hedge-ensemble`.
 - 2026-12-22: pairwise-ranking models (rank_linear, rank_xgb) match Cox singles and add nothing to the blend; not shipped (see APPROACHES.md Tried).
 - 2026-12-22: hedge submission 60272365 scored 0.69 public (v5: 0.70); registry CV did not transfer. Keep v5 as the primary candidate.
+- 2026-12-24: shift adaptation via importance weighting (`scripts/adapt.py`, `scripts/adapt_sim.py`) tested in simulation: no gain (-0.002 to -0.009 under covariate shift); not shipped. `models_safe` models gained an optional `w=` weight argument (default behaviour unchanged).
