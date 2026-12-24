@@ -40,3 +40,4 @@ no training labels, so shift-robustness decisions matter more than squeezing the
 - 2026-12-22: hedge submission 60272365 scored 0.69 public (v5: 0.70); registry CV did not transfer. Keep v5 as the primary candidate.
 - 2026-12-24: shift adaptation via importance weighting (`scripts/adapt.py`, `scripts/adapt_sim.py`) tested in simulation: no gain (-0.002 to -0.009 under covariate shift); not shipped. `models_safe` models gained an optional `w=` weight argument (default behaviour unchanged).
 - 2026-12-24: probe submission 60407493 (`dalloliogm/novartis-hedge-probe-ecgqs`, hedge + ECG/QS restored, 165 cols) submitted; read its public score to see which dropped family mattered. `features.hedge_columns` gained `drop_ecg_qs=True` (default unchanged).
+- 2026-12-24: probe 60407493 (hedge + ECG/QS restored, 165 cols) = 0.71 public, best so far (v5 0.70, hedge 0.69). Candidate final pair: probe + one of v5/hedge; user settles the final picks.
