@@ -1,0 +1,16 @@
+{
+  "id": "dalloliogm/novartis-hedge-probe-ecgqs",
+  "title": "Novartis hedge probe ecgqs",
+  "code_file": "novartis-hedge-probe-ecgqs.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [],
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": ["novartis-breastcancer"],
+  "model_sources": []
+}

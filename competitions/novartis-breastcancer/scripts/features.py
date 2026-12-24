@@ -202,7 +202,7 @@ def prune_sparse_families(cols):
     return [c for c in cols if "HLG" not in c and not ("SOC_" in c and "n_distinct" not in c)]
 
 
-def hedge_columns(cols):
+def hedge_columns(cols, drop_ecg_qs=True):
     """Hedge feature set (95 of the 188 shipped columns): baseline disease/demographics, prior-treatment history, vitals and ECOG only.
 
     Dropped: (1) families whose values depend on *how a study records/reports* rather than on the patient - concomitant-medication
@@ -212,7 +212,8 @@ def hedge_columns(cols):
     scripts/family_ablation.py) and removes the features most exposed to trial/registry measurement differences.
     """
     exact = {"CMCOUNT", "MHCOUNT", "SAECOUNT", "CTCCOUNT", "SAE_per_CTC", "AEACNRIB"}
-    return [c for c in cols if c not in exact and not c.startswith(("CMATC_", "THERAPY", "ECG_", "QS1_", "QS2_"))]
+    bad = ("CMATC_", "THERAPY") + (("ECG_", "QS1_", "QS2_") if drop_ecg_qs else ())    # drop_ecg_qs=False: probe that puts ECG/QS back (165 cols)
+    return [c for c in cols if c not in exact and not c.startswith(bad)]
 
 
 TARGETS = ["PROGRESS", "PROGRESSDAY"]

@@ -29,6 +29,7 @@ Track modeling approaches, experiments, submissions, and outcomes here. Prefer s
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | 60055983 | `dalloliogm/novartis-baseline-submission` v2 | XGB-Cox x3 seeds, rank-avg | 0.69 | COMPLETE |
 | 2026-12-18 | 60056535 | `dalloliogm/novartis-survival-ensemble` v1 | 4-model rank-avg ensemble, robust features | 0.70 | COMPLETE |
+| 2026-12-24 | 60407493 | `dalloliogm/novartis-hedge-probe-ecgqs` v1 | Probe: hedge + ECG/QS restored (165 cols; no CMATC/THERAPY/count families), shift filter on, no alignment; registry CV 0.631 | pending | Separates the two changes between hedge (0.69) and v5 (0.70): ECG/QS restored vs reporting-dependent families dropped (1 of 3 slots on 12-24) |
 | 2026-12-22 | 60272365 | `dalloliogm/novartis-hedge-ensemble` v1 | Hedge: 95 cols (no ECG/QS/CMATC/THERAPY/count families), shift filter on, no quantile alignment; registry CV 0.640 | **0.69** | COMPLETE (1 of 3 slots on 12-22). Public LB is 0.01 *below* v5 (0.70) despite +0.010 registry CV: the public set includes trial patients, and 2-decimal rounding means the true gap is 0.000-0.010 |
 | 2026-12-20 | 60137710 | `dalloliogm/novartis-survival-ensemble` v5 | v4 + tuned ExtraTrees (deviance residual, leaf 90) | 0.70 | COMPLETE (1 of 3 slots on 12-20) |
 | 2026-12-19 | 60122972 | `dalloliogm/novartis-survival-ensemble` v4 | v3 + per-study quantile alignment of test features | 0.70 | COMPLETE, ran on hidden test (3 of 3 slots used on 12-19) |
